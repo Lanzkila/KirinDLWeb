@@ -17,7 +17,7 @@ class AppDestinationTest {
     @Test
     fun desktopNavigationContainsExpectedSections() {
         assertEquals(
-            listOf("Dashboard", "Downloads", "History", "Settings"),
+            listOf("Home", "Downloads", "History", "More Tools", "Settings"),
             AppDestination.entries.map(AppDestination::title),
         )
     }

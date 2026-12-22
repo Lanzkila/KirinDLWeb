@@ -1,0 +1,140 @@
+package com.kirin.desktop.ui.screens
+
+import java.awt.Desktop
+import java.io.File
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.kirin.desktop.data.DownloadItem
+import com.kirin.desktop.data.DownloadStatus
+import com.kirin.desktop.data.formatByteSize
+
+@Composable
+fun DownloadItemCard(
+    item: DownloadItem,
+    onCancel: () -> Unit,
+    onRetry: () -> Unit,
+    onRemove: () -> Unit,
+    onOpen: () -> Unit,
+    showActions: Boolean = true,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        listOfNotNull(
+                            item.uploader,
+                            item.kind.name,
+                            item.status.name.lowercase().replace('_', ' '),
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    if (item.status == DownloadStatus.DOWNLOADING) {
+                        item.progress.toInt().toString() + "%"
+                    } else item.status.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = when (item.status) {
+                        DownloadStatus.COMPLETED -> MaterialTheme.colorScheme.primary
+                        DownloadStatus.FAILED -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+
+            if (item.status == DownloadStatus.DOWNLOADING || item.status == DownloadStatus.QUEUED) {
+                LinearProgressIndicator(
+                    progress = { (item.progress / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    buildString {
+                        append(formatByteSize(item.downloadedBytes))
+                        item.totalBytes?.let { append(" / ").append(formatByteSize(it)) }
+                        item.speed?.let { append(" · ").append(it) }
+                        item.eta?.let { append(" · ETA ").append(it) }
+                        if (item.status == DownloadStatus.QUEUED) append(" · Waiting for an engine slot")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            item.error?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            item.outputFile?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            if (showActions) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (item.status == DownloadStatus.QUEUED || item.status == DownloadStatus.DOWNLOADING) {
+                        OutlinedButton(onClick = onCancel) { Text("Cancel") }
+                    }
+                    if (item.status == DownloadStatus.FAILED || item.status == DownloadStatus.CANCELED) {
+                        Button(onClick = onRetry) { Text("Retry") }
+                    }
+                    if (item.status == DownloadStatus.COMPLETED && item.outputFile != null) {
+                        OutlinedButton(onClick = onOpen) { Text("Open file") }
+                    }
+                    if (item.status != DownloadStatus.QUEUED && item.status != DownloadStatus.DOWNLOADING) {
+                        OutlinedButton(onClick = onRemove) { Text("Remove") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyState(message: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Text(
+            message,
+            modifier = Modifier.padding(22.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+fun openDownloadedFile(path: String?) {
+    if (path.isNullOrBlank()) return
+    runCatching {
+        val file = File(path)
+        if (file.exists() && Desktop.isDesktopSupported()) {
+            Desktop.getDesktop().open(file)
+        }
+    }
+}

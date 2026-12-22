@@ -26,15 +26,11 @@ fun Sidebar(
     onDestinationSelected: (AppDestination) -> Unit,
 ) {
     Surface(
-        modifier = Modifier
-            .width(248.dp)
-            .fillMaxHeight(),
+        modifier = Modifier.width(248.dp).fillMaxHeight(),
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxHeight().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -43,30 +39,25 @@ fun Sidebar(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "DESKTOP",
+                text = "DESKTOP · 3.2.7",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
-
             Spacer(modifier = Modifier.height(24.dp))
 
             AppDestination.entries.forEach { destination ->
-                val isSelected = destination == selectedDestination
+                val selected = destination == selectedDestination
                 Button(
                     onClick = { onDestinationSelected(destination) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isSelected) {
+                        containerColor = if (selected) {
                             MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            Color.Transparent
-                        },
-                        contentColor = if (isSelected) {
+                        } else Color.Transparent,
+                        contentColor = if (selected) {
                             MaterialTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        } else MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                 ) {
                     Text(
@@ -78,9 +69,8 @@ fun Sidebar(
             }
 
             Spacer(modifier = Modifier.weight(1f))
-
             Text(
-                text = "Desktop foundation · 0.1.0",
+                text = "Windows · Kotlin Desktop",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

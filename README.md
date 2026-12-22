@@ -1,74 +1,49 @@
 # KirinDL Desktop
 
-**Desktop-only KirinDL implementation.** This repository is reserved for the Windows desktop application and its desktop runtime.
+KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Android application in the Lanzkila/KirinDL repository. Android source and Android release workflows remain isolated in that repository.
 
-The Android application remains in [Lanzkila/KirinDL](https://github.com/Lanzkila/KirinDL). This repository is independent: its build, packaging, runtime layout and release workflow must not change the Android project.
+## Port status
 
-## Current scope
+The first functional desktop downloader path includes:
 
-- Windows 10/11 x64 is the first build target.
-- Kotlin/JVM and Compose Multiplatform Desktop.
-- Material 3 desktop interface.
-- Native Windows packaging through the Compose Gradle plugin and jpackage.
-- Separate runtime adapters for yt-dlp, gallery-dl, FFmpeg and aria2.
-- Local configuration, download history, queue and logs.
+- Material 3 desktop shell with Home, Downloads, History, More Tools and Settings.
+- URL inspection through a native yt-dlp process.
+- Media metadata and available-format parsing.
+- Video and audio download queue with progress, cancellation, retry and history.
+- FFmpeg detection and optional audio extraction / video merging.
+- Persistent desktop settings and download history.
 
-The repository has been reset to a desktop-only foundation. The current UI is a scaffold; downloader engines and Android feature parity have **not** been implemented yet.
+The remaining Android modules are being ported separately. Gallery-DL, search, batch import, thumbnail/comment tools, advanced cookies and formats, update UI and additional settings are not yet implemented in Desktop. The Tools page marks these items as pending rather than presenting them as working features.
 
 ## Requirements
 
+- Windows 10/11 x64
 - JDK 21
 - Gradle 9.8.1
-- Windows 10/11 x64 for native Windows packaging
+- yt-dlp.exe (required)
+- ffmpeg.exe (recommended for best-quality video merging and audio conversion)
 
-Kotlin 2.5.0 is configured with Gradle 9.8.1, which is within the documented fully supported Gradle range for that Kotlin release.
+Place executables in runtime/tools/ or configure their paths in Settings. The binaries are intentionally not committed to this source repository.
 
 ## Build and run
 
-From the repository root:
+Run the desktop app:
 
-```powershell
-gradle :desktopApp:run
-```
+    gradle :desktopApp:run
 
-Run tests and create a distributable application image:
+Run tests and create the Windows application image:
 
-```powershell
-gradle :desktopApp:test :desktopApp:createDistributable
-```
+    gradle :desktopApp:test :desktopApp:check :desktopApp:createDistributable
 
-Create Windows installers on a Windows runner:
+Create Windows installers:
 
-```powershell
-gradle :desktopApp:packageExe :desktopApp:packageMsi
-```
+    gradle :desktopApp:packageExe :desktopApp:packageMsi
 
-The generated package output is placed under `desktopApp/build/compose/binaries/`.
+## Data locations
 
-## Project layout
+- Settings and history: %LOCALAPPDATA%\\KirinDL
+- Default downloads folder: %USERPROFILE%\\Downloads\\KirinDL
 
-```text
-.
-├── .github/workflows/       # Desktop CI
-├── assets/                  # Desktop branding and icons
-├── config/                  # Default application configuration
-├── desktopApp/              # Compose Desktop application
-├── docs/                    # Architecture and development notes
-├── engine/                  # Downloader engine adapters
-├── gradle/                  # Version catalog
-├── packaging/windows/       # Windows installer configuration
-├── runtime/                 # Desktop runtime support
-├── scripts/windows/         # Windows developer scripts
-├── tests/                   # Cross-module test resources
-└── roadmap.txt              # Desktop implementation roadmap
-```
+## Licensing
 
-## Engine policy
-
-Third-party executables are not committed to the source tree. Their versions, download sources, checksums, extraction and lifecycle will be managed explicitly by the desktop runtime. Do not download or execute an engine binary without validating its source and checksum.
-
-## Licensing and attribution
-
-KirinDL Desktop is distributed under GPL-3.0. The Android project lineage and upstream notices must be retained when porting or adapting existing KirinDL/SealPlus/Seal code. Third-party engines retain their own licenses.
-
-See [LICENSE](LICENSE).
+KirinDL Desktop is distributed under GPL-3.0. Original KirinDL/SealPlus/Seal attribution and notices are retained. Third-party engine licenses remain separate.

@@ -1,0 +1,91 @@
+package com.kirin.desktop.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class MediaKind { VIDEO, AUDIO }
+
+@Serializable
+enum class DownloadStatus { QUEUED, DOWNLOADING, COMPLETED, FAILED, CANCELED }
+
+@Serializable
+data class MediaFormat(
+    val formatId: String,
+    val ext: String? = null,
+    val formatNote: String? = null,
+    val width: Double? = null,
+    val height: Double? = null,
+    val fps: Double? = null,
+    val fileSize: Long? = null,
+    val fileSizeApprox: Long? = null,
+    val videoCodec: String? = null,
+    val audioCodec: String? = null,
+    val description: String? = null,
+) {
+    val hasVideo: Boolean get() = !videoCodec.isNullOrBlank() && videoCodec != "none"
+    val hasAudio: Boolean get() = !audioCodec.isNullOrBlank() && audioCodec != "none"
+
+    val resolutionLabel: String
+        get() {
+            val pixels = height?.toInt()
+            return when {
+                pixels == null -> formatNote ?: description ?: formatId
+                pixels >= 2160 -> "4K"
+                pixels >= 1440 -> "1440p"
+                pixels >= 1080 -> "1080p"
+                pixels >= 720 -> "720p"
+                pixels >= 480 -> "480p"
+                pixels >= 360 -> "360p"
+                else -> pixels.toString() + "p"
+            }
+        }
+
+    val label: String
+        get() = buildList {
+            add(resolutionLabel)
+            if (!ext.isNullOrBlank()) add(ext.uppercase())
+            if (fps != null && fps >= 50) add(fps.toInt().toString() + " FPS")
+            if (fileSize != null || fileSizeApprox != null) {
+                add(formatByteSize(fileSize ?: fileSizeApprox ?: 0L))
+            }
+        }.joinToString(" · ")
+}
+
+@Serializable
+data class MediaMetadata(
+    val id: String = "",
+    val title: String,
+    val uploader: String? = null,
+    val extractor: String? = null,
+    val thumbnail: String? = null,
+    val originalUrl: String,
+    val durationSeconds: Double? = null,
+    val formats: List<MediaFormat> = emptyList(),
+)
+
+@Serializable
+data class DownloadItem(
+    val id: String,
+    val url: String,
+    val title: String,
+    val uploader: String? = null,
+    val kind: MediaKind,
+    val formatId: String? = null,
+    val status: DownloadStatus = DownloadStatus.QUEUED,
+    val progress: Float = 0f,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long? = null,
+    val speed: String? = null,
+    val eta: String? = null,
+    val outputFile: String? = null,
+    val error: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class DesktopSettings(
+    val outputDirectory: String = "",
+    val ytDlpExecutable: String = "",
+    val ffmpegExecutable: String = "",
+    val audioFormat: String = "mp3",
+)

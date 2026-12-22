@@ -1,13 +1,18 @@
 package com.kirin.desktop.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,13 +22,20 @@ import androidx.compose.ui.unit.dp
 import com.kirin.desktop.ui.components.Sidebar
 import com.kirin.desktop.ui.navigation.AppDestination
 import com.kirin.desktop.ui.screens.DashboardScreen
-import com.kirin.desktop.ui.screens.PlaceholderScreen
+import com.kirin.desktop.ui.screens.DownloadsScreen
+import com.kirin.desktop.ui.screens.HistoryScreen
+import com.kirin.desktop.ui.screens.SettingsScreen
+import com.kirin.desktop.ui.screens.ToolsScreen
 import com.kirin.desktop.ui.theme.KirinTheme
 
 @Composable
 fun KirinDLApp() {
-    var selectedDestination by remember {
-        mutableStateOf(AppDestination.DASHBOARD)
+    val controller = remember { DesktopAppController() }
+    val downloadItems by controller.downloads.items.collectAsState()
+    var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
+
+    DisposableEffect(controller) {
+        onDispose { controller.close() }
     }
 
     KirinTheme {
@@ -36,16 +48,33 @@ fun KirinDLApp() {
                 selectedDestination = selectedDestination,
                 onDestinationSelected = { selectedDestination = it },
             )
-
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(32.dp),
+                    .padding(horizontal = 32.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                when (selectedDestination) {
-                    AppDestination.DASHBOARD -> DashboardScreen()
-                    else -> PlaceholderScreen(destination = selectedDestination)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = selectedDestination.title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = selectedDestination.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    when (selectedDestination) {
+                        AppDestination.DASHBOARD -> DashboardScreen(controller, downloadItems)
+                        AppDestination.DOWNLOADS -> DownloadsScreen(controller, downloadItems)
+                        AppDestination.HISTORY -> HistoryScreen(controller, downloadItems)
+                        AppDestination.TOOLS -> ToolsScreen()
+                        AppDestination.SETTINGS -> SettingsScreen(controller)
+                    }
                 }
             }
         }

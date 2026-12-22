@@ -1,33 +1,33 @@
 # KirinDL Desktop Roadmap
 
 ## Repository reset
-[WIP] Replace the former web/backend tree with a desktop-only project foundation.
-[WIP] Keep Android source and Android release workflows isolated in Lanzkila/KirinDL.
+[DONE] Replace the former web/backend tree with a desktop-only project foundation.
+[DONE] Keep Android source and Android release workflows isolated in Lanzkila/KirinDL.
 
 ## Desktop foundation
-[WIP] Establish Kotlin/JVM + Compose Multiplatform Desktop build.
-[WIP] Add Windows x64 CI, unit-test task and distributable application-image task.
-[TODO] Run the first Windows CI build and fix every build/test/package issue.
-[TODO] Add application icon, Windows metadata and installer verification.
+[DONE] Establish Kotlin/JVM + Compose Multiplatform Desktop build.
+[DONE] Add Windows x64 CI, unit-test task and distributable application-image task.
+[TODO] Add final application icon and verify installer metadata.
 
-## Application architecture
-[TODO] Define platform-neutral download task, progress, queue and history models.
-[TODO] Add persistent desktop storage and safe app-data directory handling.
-[TODO] Add structured logging, cancellation and process lifecycle management.
+## Android-to-Desktop port
+[WIP] Port the Android home workflow, URL preflight, media metadata and format model.
+[WIP] Implement desktop yt-dlp execution, download queue, progress, cancellation and retry.
+[WIP] Add persistent desktop settings and download history.
+[TODO] Port the full Android format-selection flow, custom command templates and playlist handling.
+[TODO] Port cookie profiles, YouTube verification recovery and advanced network settings.
+[TODO] Port Gallery-DL engine, gallery history and gallery settings.
+[TODO] Port Kirin Search, saved sources and site profiles.
+[TODO] Port batch URL import, thumbnail download, video information and comment tools.
+[TODO] Port FFmpeg media converter and remaining utility tools.
+[TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.
 
-## Download engines
-[TODO] Implement yt-dlp Windows runtime adapter and version/checksum validation.
-[TODO] Implement gallery-dl runtime adapter and Python runtime strategy.
-[TODO] Implement FFmpeg discovery, validation and process integration.
-[TODO] Implement aria2 runtime adapter and optional engine selection.
-
-## Product features
-[TODO] Build URL input, extractor preflight and format selection.
-[TODO] Build downloads queue, progress, pause/cancel and retry.
-[TODO] Build history, open-file and output-folder actions.
-[TODO] Build settings, cookies, engine management and diagnostics.
+## Runtime and reliability
+[WIP] Discover yt-dlp and FFmpeg from runtime/tools, configured paths or Windows PATH.
+[TODO] Add managed engine installation/update with trusted source and checksum validation.
+[TODO] Add structured process logs, restart recovery and configurable concurrency.
+[TODO] Add download pause/resume with Windows process-control support.
+[TODO] Add automated tests for queue lifecycle, process cancellation and persistent recovery.
 
 ## Release
-[TODO] Build and test Windows EXE/MSI installers on Windows runners.
-[TODO] Verify install, launch, upgrade, uninstall and clean reinstall.
+[TODO] Verify EXE/MSI install, launch, upgrade, uninstall and clean reinstall.
 [TODO] Publish desktop installers directly to GitHub Releases after validation.

@@ -1,0 +1,75 @@
+package com.kirin.desktop.engine
+
+import com.kirin.desktop.data.DesktopSettings
+import com.kirin.desktop.data.DesktopStore
+import com.kirin.desktop.data.DownloadItem
+import com.kirin.desktop.data.DownloadStatus
+import com.kirin.desktop.data.MediaKind
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class YtDlpEngineTest {
+    private fun engine() = YtDlpEngine(DesktopStore(Files.createTempDirectory("kirindl-test")))
+
+    @Test
+    fun parsesVideoMetadataAndFormats() {
+        val json = """{
+            "id":"sample-1",
+            "title":"Sample video",
+            "uploader":"Uploader",
+            "extractor_key":"Example",
+            "webpage_url":"https://example.com/watch/1",
+            "duration":125,
+            "formats":[
+                {
+                    "format_id":"18","ext":"mp4","height":720,
+                    "vcodec":"avc1","acodec":"mp4a","filesize":1048576
+                }
+            ]
+        }"""
+        val info = engine().parseMetadata(json, "https://example.com/watch/1")
+        assertEquals("sample-1", info.id)
+        assertEquals("Sample video", info.title)
+        assertEquals("Uploader", info.uploader)
+        assertEquals("Example", info.extractor)
+        assertEquals(1, info.formats.size)
+        assertEquals("720p", info.formats.first().resolutionLabel)
+        assertTrue(info.formats.first().hasVideo)
+        assertTrue(info.formats.first().hasAudio)
+    }
+
+    @Test
+    fun rejectsNonHttpMediaUrls() {
+        assertFailsWith<IllegalArgumentException> { validateMediaUrl("file:///C:/video.mp4") }
+        assertFailsWith<IllegalArgumentException> { validateMediaUrl("javascript:alert(1)") }
+        assertEquals("https://example.com/video", validateMediaUrl(" https://example.com/video "))
+    }
+
+    @Test
+    fun downloadArgumentsUseSeparateSafeProcessArguments() {
+        val item = DownloadItem(
+            id = "test",
+            url = "https://example.com/video",
+            title = "Video",
+            kind = MediaKind.VIDEO,
+            status = DownloadStatus.QUEUED,
+            formatId = "best",
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "C:/tools/yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(),
+            outputDirectory = "C:/Users/Test/Downloads/KirinDL",
+            ffmpegExecutable = "C:/tools/ffmpeg.exe",
+        )
+        assertEquals("C:/tools/yt-dlp.exe", args.first())
+        assertTrue(args.contains("--format"))
+        assertTrue(args.contains("best"))
+        assertTrue(args.contains("C:/Users/Test/Downloads/KirinDL"))
+        assertFalse(args.any { it.contains("&&") })
+    }
+}

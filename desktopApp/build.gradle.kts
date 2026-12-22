@@ -2,12 +2,13 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
 }
 
 group = "com.kirin"
-version = "0.1.0"
+version = "3.2.7"
 
 kotlin {
     jvmToolchain(21)
@@ -16,6 +17,9 @@ kotlin {
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.compose.material3)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(kotlin("test"))
 }
 

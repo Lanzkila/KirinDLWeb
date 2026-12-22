@@ -1,0 +1,140 @@
+package com.kirin.desktop.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.kirin.desktop.data.DesktopSettings
+import com.kirin.desktop.data.DesktopStore
+import com.kirin.desktop.data.MediaKind
+import com.kirin.desktop.data.MediaMetadata
+import com.kirin.desktop.download.DownloadManager
+import com.kirin.desktop.engine.EngineStatus
+import com.kirin.desktop.engine.YtDlpEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.swing.Swing
+
+class DesktopAppController {
+    private val store = DesktopStore()
+    private val engine = YtDlpEngine(store)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Swing)
+
+    val downloads = DownloadManager(store)
+
+    var settings by mutableStateOf(store.loadSettings())
+        private set
+    var urlInput by mutableStateOf("")
+    var selectedKind by mutableStateOf(MediaKind.VIDEO)
+    var previewInfo by mutableStateOf<MediaMetadata?>(null)
+        private set
+    var selectedFormatId by mutableStateOf<String?>(null)
+    var isInspecting by mutableStateOf(false)
+        private set
+    var isCheckingEngines by mutableStateOf(false)
+        private set
+    var errorMessage by mutableStateOf<String?>(null)
+        private set
+    var actionMessage by mutableStateOf<String?>(null)
+        private set
+    var ytDlpStatus by mutableStateOf(EngineStatus(false, message = "Checking yt-dlp..."))
+        private set
+    var ffmpegStatus by mutableStateOf(EngineStatus(false, message = "Checking FFmpeg..."))
+        private set
+
+    init {
+        refreshEngineStatus()
+    }
+
+    fun inspectUrl() {
+        val value = urlInput.trim()
+        if (value.isBlank()) {
+            errorMessage = "Enter a media URL first."
+            return
+        }
+        if (isInspecting) return
+
+        isInspecting = true
+        errorMessage = null
+        actionMessage = null
+        previewInfo = null
+        selectedFormatId = null
+
+        scope.launch {
+            try {
+                previewInfo = engine.inspect(value)
+                urlInput = previewInfo?.originalUrl ?: value
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "Unable to inspect this URL."
+            } finally {
+                isInspecting = false
+            }
+        }
+    }
+
+    fun enqueueDownload() {
+        val info = previewInfo ?: return
+        val selectedFormat = info.formats.firstOrNull { it.formatId == selectedFormatId }
+        val selector = when {
+            selectedFormat == null -> null
+            selectedKind == MediaKind.VIDEO &&
+                selectedFormat.hasVideo &&
+                !selectedFormat.hasAudio &&
+                ffmpegStatus.available -> selectedFormat.formatId + "+bestaudio/best"
+            else -> selectedFormat.formatId
+        }
+
+        downloads.enqueue(info.originalUrl, info, selectedKind, selector)
+        previewInfo = null
+        selectedFormatId = null
+        actionMessage = "Added to the download queue."
+        errorMessage = null
+    }
+
+    fun updateSettings(transform: (DesktopSettings) -> DesktopSettings) {
+        settings = transform(settings)
+    }
+
+    fun saveSettings() {
+        val supportedAudioFormats = setOf("mp3", "m4a", "aac", "flac", "opus", "wav", "vorbis")
+        val audioFormat = settings.audioFormat.trim().lowercase()
+        if (audioFormat !in supportedAudioFormats) {
+            errorMessage = "Unsupported audio format. Use mp3, m4a, aac, flac, opus, wav or vorbis."
+            return
+        }
+
+        settings = settings.copy(audioFormat = audioFormat)
+        runCatching { store.saveSettings(settings) }
+            .onSuccess {
+                actionMessage = "Settings saved."
+                errorMessage = null
+                refreshEngineStatus()
+            }
+            .onFailure { error ->
+                errorMessage = "Could not save settings: " + error.message
+            }
+    }
+
+    fun refreshEngineStatus() {
+        if (isCheckingEngines) return
+        isCheckingEngines = true
+        scope.launch {
+            try {
+                val ytStatus = withContext(Dispatchers.IO) { engine.checkYtDlp() }
+                val ffmpeg = withContext(Dispatchers.IO) { engine.checkFfmpeg() }
+                ytDlpStatus = ytStatus
+                ffmpegStatus = ffmpeg
+            } finally {
+                isCheckingEngines = false
+            }
+        }
+    }
+
+    fun close() {
+        downloads.close()
+        scope.cancel()
+    }
+}

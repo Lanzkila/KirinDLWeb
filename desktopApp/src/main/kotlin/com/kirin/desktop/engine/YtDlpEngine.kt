@@ -1,0 +1,422 @@
+package com.kirin.desktop.engine
+
+import com.kirin.desktop.data.AppPaths
+import com.kirin.desktop.data.DesktopSettings
+import com.kirin.desktop.data.DesktopStore
+import com.kirin.desktop.data.DownloadItem
+import com.kirin.desktop.data.MediaFormat
+import com.kirin.desktop.data.MediaKind
+import com.kirin.desktop.data.MediaMetadata
+import java.io.ByteArrayOutputStream
+import java.net.URI
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+
+data class EngineStatus(
+    val available: Boolean,
+    val executable: String? = null,
+    val version: String? = null,
+    val message: String,
+)
+
+data class DownloadProgress(
+    val percent: Float,
+    val downloadedBytes: Long,
+    val totalBytes: Long?,
+    val speed: String?,
+    val eta: String?,
+)
+
+data class EngineDownloadResult(val outputFile: String?)
+
+interface DesktopMediaEngine {
+    fun checkYtDlp(): EngineStatus
+    fun checkFfmpeg(): EngineStatus
+    suspend fun inspect(url: String): MediaMetadata
+    suspend fun download(
+        item: DownloadItem,
+        onProgress: (DownloadProgress) -> Unit,
+    ): EngineDownloadResult
+}
+
+class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override fun checkYtDlp(): EngineStatus = checkExecutable(
+        store.loadSettings().ytDlpExecutable,
+        listOf("yt-dlp.exe", "yt-dlp"),
+        "yt-dlp",
+    )
+
+    override fun checkFfmpeg(): EngineStatus = checkExecutable(
+        store.loadSettings().ffmpegExecutable,
+        listOf("ffmpeg.exe", "ffmpeg"),
+        "FFmpeg",
+    )
+
+    override suspend fun inspect(url: String): MediaMetadata {
+        val validUrl = validateMediaUrl(url)
+        val executable = resolveExecutable(
+            store.loadSettings().ytDlpExecutable,
+            listOf("yt-dlp.exe", "yt-dlp"),
+        ) ?: throw IllegalStateException(
+            "yt-dlp was not found. Add yt-dlp.exe to runtime/tools or set its path in Settings.",
+        )
+
+        val output = runCapture(
+            listOf(
+                executable,
+                "--ignore-config",
+                "--no-warnings",
+                "--no-progress",
+                "--skip-download",
+                "--dump-single-json",
+                "--no-playlist",
+                validUrl,
+            ),
+            timeoutSeconds = 120,
+        )
+        if (output.exitCode != 0) {
+            throw IllegalStateException(
+                output.stderr.ifBlank { "yt-dlp could not read information from this URL." }
+                    .takeLast(1200),
+            )
+        }
+        return parseMetadata(output.stdout, validUrl)
+    }
+
+    override suspend fun download(
+        item: DownloadItem,
+        onProgress: (DownloadProgress) -> Unit,
+    ): EngineDownloadResult {
+        val settings = store.loadSettings()
+        val executable = resolveExecutable(
+            settings.ytDlpExecutable,
+            listOf("yt-dlp.exe", "yt-dlp"),
+        ) ?: throw IllegalStateException("yt-dlp.exe is missing. Check Settings.")
+        val ffmpeg = resolveExecutable(
+            settings.ffmpegExecutable,
+            listOf("ffmpeg.exe", "ffmpeg"),
+        )
+        val outputDirectory = Path.of(settings.outputDirectory).toAbsolutePath().normalize()
+        Files.createDirectories(outputDirectory)
+        val processResult = runStreaming(
+            buildDownloadArguments(
+                executable,
+                item,
+                settings,
+                outputDirectory.toString(),
+                ffmpeg,
+            ),
+            onProgress,
+        )
+        if (processResult.exitCode != 0) {
+            throw IllegalStateException(
+                processResult.output.takeLast(1800).ifBlank { "yt-dlp download failed." },
+            )
+        }
+        return EngineDownloadResult(processResult.outputFile)
+    }
+
+    internal fun parseMetadata(output: String, sourceUrl: String): MediaMetadata {
+        val root = json.parseToJsonElement(output).jsonObject
+        val formats = root["formats"]?.jsonArrayOrEmpty()?.mapNotNull { value ->
+            val format = value as? JsonObject ?: return@mapNotNull null
+            val id = format.stringValue("format_id") ?: return@mapNotNull null
+            MediaFormat(
+                formatId = id,
+                ext = format.stringValue("ext"),
+                formatNote = format.stringValue("format_note"),
+                width = format.doubleValue("width"),
+                height = format.doubleValue("height"),
+                fps = format.doubleValue("fps"),
+                fileSize = format.longValue("filesize"),
+                fileSizeApprox = format.longValue("filesize_approx"),
+                videoCodec = format.stringValue("vcodec"),
+                audioCodec = format.stringValue("acodec"),
+                description = format.stringValue("format"),
+            )
+        }.orEmpty()
+
+        return MediaMetadata(
+            id = root.stringValue("id").orEmpty(),
+            title = root.stringValue("title")?.takeIf(String::isNotBlank) ?: "Untitled media",
+            uploader = root.stringValue("uploader") ?: root.stringValue("channel"),
+            extractor = root.stringValue("extractor_key") ?: root.stringValue("extractor"),
+            thumbnail = root.stringValue("thumbnail"),
+            originalUrl = root.stringValue("webpage_url")
+                ?: root.stringValue("original_url")
+                ?: sourceUrl,
+            durationSeconds = root.doubleValue("duration"),
+            formats = formats,
+        )
+    }
+
+    internal fun buildDownloadArguments(
+        executable: String,
+        item: DownloadItem,
+        settings: DesktopSettings,
+        outputDirectory: String,
+        ffmpegExecutable: String?,
+    ): List<String> {
+        val args = mutableListOf(
+            executable,
+            "--ignore-config",
+            "--no-warnings",
+            "--newline",
+            "--progress",
+            "--progress-template",
+            "download:KIRIN_PROGRESS:%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+            "--no-overwrites",
+            "--continue",
+            "--no-playlist",
+            "--windows-filenames",
+            "--paths",
+            outputDirectory,
+            "--output",
+            "%(title).180B [%(id)s].%(ext)s",
+            "--print",
+            "after_move:KIRIN_FILE:%(filepath)s",
+        )
+        if (ffmpegExecutable != null) {
+            args += listOf("--ffmpeg-location", ffmpegExecutable)
+        }
+
+        val selector = item.formatId ?: when (item.kind) {
+            MediaKind.AUDIO -> "bestaudio/best"
+            MediaKind.VIDEO -> if (ffmpegExecutable != null) {
+                "bv*+ba/best"
+            } else "best[ext=mp4]/best"
+        }
+        args += listOf("--format", selector)
+        if (item.kind == MediaKind.AUDIO && ffmpegExecutable != null) {
+            args += listOf(
+                "--extract-audio",
+                "--audio-format",
+                settings.audioFormat,
+                "--audio-quality",
+                "0",
+            )
+        } else if (item.kind == MediaKind.VIDEO && ffmpegExecutable != null) {
+            args += listOf("--merge-output-format", "mp4")
+        }
+        args += validateMediaUrl(item.url)
+        return args
+    }
+
+    private fun checkExecutable(
+        configuredPath: String,
+        names: List<String>,
+        label: String,
+    ): EngineStatus {
+        val executable = resolveExecutable(configuredPath, names)
+            ?: return EngineStatus(
+                false,
+                message = label + " was not found. Place it in runtime/tools or configure its path.",
+            )
+
+        return runCatching {
+            val process = ProcessBuilder(executable, "--version").redirectErrorStream(true).start()
+            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+                destroyProcessTree(process)
+                return@runCatching EngineStatus(
+                    false,
+                    executable = executable,
+                    message = label + " did not respond to its version check.",
+                )
+            }
+            val version = process.inputStream.bufferedReader().use { it.readText() }
+                .trim().lineSequence().firstOrNull().orEmpty()
+            if (process.exitValue() == 0) {
+                EngineStatus(true, executable, version, label + " is ready.")
+            } else {
+                EngineStatus(false, executable, message = label + " could not start: " + version)
+            }
+        }.getOrElse { error ->
+            EngineStatus(
+                false,
+                executable = executable,
+                message = label + " check failed: " + (error.message ?: "unknown error"),
+            )
+        }
+    }
+
+    private fun resolveExecutable(configuredPath: String, names: List<String>): String? {
+        if (configuredPath.isNotBlank()) {
+            val configured = runCatching {
+                Path.of(configuredPath).toAbsolutePath().normalize()
+            }.getOrNull()
+            return configured?.takeIf { Files.isRegularFile(it) }?.toString()
+        }
+
+        val projectDirectory = Path.of("").toAbsolutePath().normalize()
+        val dataDirectory = AppPaths.dataDirectory()
+        val candidates = buildList {
+            names.forEach { name ->
+                add(projectDirectory.resolve("runtime").resolve("tools").resolve(name))
+                add(dataDirectory.resolve("runtime").resolve("tools").resolve(name))
+                add(projectDirectory.resolve("runtime").resolve(name))
+            }
+        }
+        candidates.firstOrNull { Files.isRegularFile(it) }?.let { return it.toString() }
+
+        for (directory in System.getenv("PATH").orEmpty().split(java.io.File.pathSeparator)) {
+            if (directory.isBlank()) continue
+            for (name in names) {
+                val candidate = runCatching { Path.of(directory).resolve(name) }.getOrNull()
+                if (candidate != null && Files.isRegularFile(candidate)) return candidate.toString()
+            }
+        }
+        return null
+    }
+
+    private suspend fun runCapture(
+        command: List<String>,
+        timeoutSeconds: Long,
+    ): ProcessOutput = suspendCancellableCoroutine { continuation ->
+        val process = try {
+            ProcessBuilder(command).start()
+        } catch (error: Exception) {
+            continuation.resumeWithException(
+                IllegalStateException("Unable to start yt-dlp: " + error.message, error),
+            )
+            return@suspendCancellableCoroutine
+        }
+        continuation.invokeOnCancellation { destroyProcessTree(process) }
+
+        thread(isDaemon = true, name = "kirindl-process-capture") {
+            try {
+                val stdout = ByteArrayOutputStream()
+                val stderr = ByteArrayOutputStream()
+                val stdoutReader = thread(isDaemon = true, name = "kirindl-stdout") {
+                    process.inputStream.use { it.copyTo(stdout) }
+                }
+                val stderrReader = thread(isDaemon = true, name = "kirindl-stderr") {
+                    process.errorStream.use { it.copyTo(stderr) }
+                }
+                if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                    destroyProcessTree(process)
+                    throw IllegalStateException("yt-dlp timed out while reading media information.")
+                }
+                stdoutReader.join(3000)
+                stderrReader.join(3000)
+                val result = ProcessOutput(
+                    process.exitValue(),
+                    stdout.toString(StandardCharsets.UTF_8),
+                    stderr.toString(StandardCharsets.UTF_8).trim(),
+                )
+                if (continuation.isActive) continuation.resume(result)
+            } catch (error: Exception) {
+                if (continuation.isActive) continuation.resumeWithException(error)
+            }
+        }
+    }
+
+    private suspend fun runStreaming(
+        command: List<String>,
+        onProgress: (DownloadProgress) -> Unit,
+    ): StreamingOutput = suspendCancellableCoroutine { continuation ->
+        val process = try {
+            ProcessBuilder(command).redirectErrorStream(true).start()
+        } catch (error: Exception) {
+            continuation.resumeWithException(
+                IllegalStateException("Unable to start yt-dlp: " + error.message, error),
+            )
+            return@suspendCancellableCoroutine
+        }
+        continuation.invokeOnCancellation { destroyProcessTree(process) }
+
+        thread(isDaemon = true, name = "kirindl-download-process") {
+            try {
+                val outputLines = ArrayDeque<String>()
+                var outputFile: String? = null
+                process.inputStream.bufferedReader(StandardCharsets.UTF_8).useLines { lines ->
+                    lines.forEach { line ->
+                        when {
+                            line.startsWith("KIRIN_PROGRESS:") -> parseProgress(line)?.let(onProgress)
+                            line.startsWith("KIRIN_FILE:") -> {
+                                outputFile = line.removePrefix("KIRIN_FILE:").trim()
+                            }
+                            line.isNotBlank() -> {
+                                outputLines.addLast(line.take(500))
+                                while (outputLines.size > 16) outputLines.removeFirst()
+                            }
+                        }
+                    }
+                }
+                val result = StreamingOutput(
+                    process.waitFor(),
+                    outputLines.joinToString("\n"),
+                    outputFile,
+                )
+                if (continuation.isActive) continuation.resume(result)
+            } catch (error: Exception) {
+                if (continuation.isActive) continuation.resumeWithException(error)
+            }
+        }
+    }
+
+    private fun destroyProcessTree(process: Process) {
+        runCatching {
+            process.toHandle().descendants().use { descendants ->
+                descendants.forEach { child -> child.destroyForcibly() }
+            }
+        }
+        if (process.isAlive) process.destroyForcibly()
+    }
+
+    private fun parseProgress(line: String): DownloadProgress? {
+        val parts = line.removePrefix("KIRIN_PROGRESS:").split('|')
+        if (parts.size < 5) return null
+        return DownloadProgress(
+            percent = (parts[0].replace("%", "").trim().toFloatOrNull() ?: 0f).coerceIn(0f, 100f),
+            downloadedBytes = parts[1].trim().toLongOrNull() ?: 0L,
+            totalBytes = parts[2].trim().toLongOrNull(),
+            speed = parts[3].trim().takeUnless { it.isBlank() || it == "NA" },
+            eta = parts[4].trim().takeUnless { it.isBlank() || it == "NA" },
+        )
+    }
+
+    private fun JsonObject.stringValue(key: String): String? =
+        this[key]?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject.doubleValue(key: String): Double? =
+        this[key]?.jsonPrimitive?.doubleOrNull
+
+    private fun JsonObject.longValue(key: String): Long? =
+        this[key]?.jsonPrimitive?.longOrNull
+
+    private fun kotlinx.serialization.json.JsonElement.jsonArrayOrEmpty(): JsonArray =
+        runCatching { jsonArray }.getOrDefault(JsonArray(emptyList()))
+
+    private data class ProcessOutput(val exitCode: Int, val stdout: String, val stderr: String)
+    private data class StreamingOutput(val exitCode: Int, val output: String, val outputFile: String?)
+}
+
+internal fun validateMediaUrl(value: String): String {
+    val candidate = value.trim()
+    val uri = runCatching { URI(candidate) }.getOrElse {
+        throw IllegalArgumentException("Enter a valid http or https URL.")
+    }
+    val scheme = uri.scheme?.lowercase(Locale.ROOT)
+    if (scheme !in setOf("http", "https") || uri.host.isNullOrBlank()) {
+        throw IllegalArgumentException("Only public http and https media URLs are supported.")
+    }
+    return candidate
+}

@@ -4,20 +4,9 @@ enum class AppDestination(
     val title: String,
     val description: String,
 ) {
-    DASHBOARD(
-        title = "Dashboard",
-        description = "Overview of the desktop downloader.",
-    ),
-    DOWNLOADS(
-        title = "Downloads",
-        description = "Queue and active download tasks.",
-    ),
-    HISTORY(
-        title = "History",
-        description = "Completed and failed download records.",
-    ),
-    SETTINGS(
-        title = "Settings",
-        description = "Application, engine and storage preferences.",
-    ),
+    DASHBOARD("Home", "Start a download and see recent activity."),
+    DOWNLOADS("Downloads", "Active tasks and their current progress."),
+    HISTORY("History", "Completed, failed and cancelled downloads."),
+    TOOLS("More Tools", "Additional KirinDL tools being ported."),
+    SETTINGS("Settings", "Output folder and desktop engine configuration."),
 }
