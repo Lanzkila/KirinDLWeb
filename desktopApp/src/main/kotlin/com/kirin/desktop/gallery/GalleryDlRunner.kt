@@ -415,11 +415,11 @@ class GalleryDlRunner(
     private fun filterFiles(files: List<Path>, filter: GalleryExportFilter): List<Path> =
         when (filter) {
             GalleryExportFilter.ALL -> files
-            GalleryExportFilter.IMAGES -> files.filter { it.extension.lowercase(Locale.ROOT) in IMAGE_EXTENSIONS }
-            GalleryExportFilter.VIDEOS -> files.filter { it.extension.lowercase(Locale.ROOT) in VIDEO_EXTENSIONS }
+            GalleryExportFilter.IMAGES -> files.filter { it.fileName.toString().substringAfterLast('.', "").lowercase(Locale.ROOT) in IMAGE_EXTENSIONS }
+            GalleryExportFilter.VIDEOS -> files.filter { it.fileName.toString().substringAfterLast('.', "").lowercase(Locale.ROOT) in VIDEO_EXTENSIONS }
             GalleryExportFilter.MEDIA -> files.filter {
-                it.extension.lowercase(Locale.ROOT) in IMAGE_EXTENSIONS ||
-                    it.extension.lowercase(Locale.ROOT) in VIDEO_EXTENSIONS
+                it.fileName.toString().substringAfterLast('.', "").lowercase(Locale.ROOT) in IMAGE_EXTENSIONS ||
+                    it.fileName.toString().substringAfterLast('.', "").lowercase(Locale.ROOT) in VIDEO_EXTENSIONS
             }
         }
 
@@ -471,10 +471,20 @@ class GalleryDlRunner(
         val temporary = Files.createTempFile(safeRoot, ".gallery-export-", ".tmp")
         try {
             Files.copy(sourceReal, temporary, StandardCopyOption.REPLACE_EXISTING)
-            try {
-                Files.move(temporary, destination)
+            val extension = safeName.substringAfterLast('.', "").takeIf(String::isNotBlank)
+            val base = if (extension == null) safeName else safeName.substringBeforeLast('.')
+            val suffix = extension?.let { ".$it" }.orEmpty()
+            var index = 0
+            while (true) {
+                val candidateName = if (index == 0) safeName else "$base ($index)$suffix"
+                val candidate = safeRoot.resolve(candidateName)
+                try {
+                    Files.move(temporary, candidate)
+                    return candidate
+                } catch (_: java.nio.file.FileAlreadyExistsException) {
+                    index++
+                }
             }
-            return destination
         } finally {
             Files.deleteIfExists(temporary)
         }

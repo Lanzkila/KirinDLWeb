@@ -334,6 +334,7 @@ class GalleryDlEngine(
         private const val MAX_PACKAGE_FILES = 20_000
         private const val CONNECT_TIMEOUT_MILLIS = 20_000
         private const val READ_TIMEOUT_MILLIS = 90_000
+        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
         private val COMMIT_PATTERN = Regex("^[0-9a-f]{7,64}$")
         private val VERSION_PATTERN = Regex("""__version__\s*=\s*["']([^"']+)["']""")
     }
