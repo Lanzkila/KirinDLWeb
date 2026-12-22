@@ -10,6 +10,7 @@ enum class AppDestination(
     KIRIN_SEARCH("Kirin Search", "Discover media on YouTube and Bilibili."),
     BATCH_IMPORT("Batch URL Import", "Paste multiple links and add them to the download queue."),
     VIDEO_INFO("Video Information", "Fetch, save and export YouTube video metadata."),
+    COMMENT_DOWNLOAD("Comment Download", "Fetch, preview and export YouTube comments."),
     THUMBNAILS("Thumbnails", "Preview and save YouTube video thumbnails."),
     CONVERTER("Media Converter", "Convert local video and audio with FFmpeg."),
     GALLERY_DL("Gallery-DL", "Download image galleries and media collections."),

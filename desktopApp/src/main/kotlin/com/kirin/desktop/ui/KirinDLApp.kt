@@ -20,10 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.converter.MediaConverterController
+import com.kirin.desktop.comments.CommentDownloadController
 import com.kirin.desktop.gallery.GalleryDlController
 import com.kirin.desktop.ui.components.Sidebar
 import com.kirin.desktop.ui.navigation.AppDestination
 import com.kirin.desktop.ui.screens.BatchUrlImportScreen
+import com.kirin.desktop.ui.screens.CommentDownloadScreen
 import com.kirin.desktop.ui.screens.DashboardScreen
 import com.kirin.desktop.ui.screens.DownloadsScreen
 import com.kirin.desktop.ui.screens.GalleryDlScreen
@@ -43,15 +45,17 @@ fun KirinDLApp() {
     val converterController = remember { MediaConverterController() }
     val galleryController = remember { GalleryDlController() }
     val videoInformationController = remember { VideoInformationController() }
+    val commentDownloadController = remember { CommentDownloadController() }
     val downloadItems by controller.downloads.items.collectAsState()
     var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
 
-    DisposableEffect(controller, converterController, galleryController, videoInformationController) {
+    DisposableEffect(controller, converterController, galleryController, videoInformationController, commentDownloadController) {
         onDispose {
             controller.close()
             converterController.close()
             galleryController.close()
             videoInformationController.close()
+            commentDownloadController.close()
         }
     }
 
@@ -98,6 +102,7 @@ fun KirinDLApp() {
                         )
                         AppDestination.BATCH_IMPORT -> BatchUrlImportScreen(controller.downloads)
                         AppDestination.VIDEO_INFO -> VideoInformationScreen(videoInformationController)
+                        AppDestination.COMMENT_DOWNLOAD -> CommentDownloadScreen(commentDownloadController)
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
                         AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)

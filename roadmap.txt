@@ -20,8 +20,9 @@
 [WIP] Port Kirin Search YouTube/Bilibili discovery, content filters, sorting, results queue, recent-search history and favourites.
 [WIP] Port Batch URL Import with unique URL detection, link preview and Video/Audio queue modes.
 [WIP] Port Video Information YouTube validation, metadata snapshots, saved history and TXT/JSON export.
+[WIP] Port Comment Download with comment limits, top/newest sort, reply handling, auto-save and TXT/CSV/JSON export.
 [TODO] Port Saved Sources / Global Feed, collection browsing, cache and site profiles.
-[TODO] Port comment tools.
+
 [TODO] Port cookie profiles, YouTube verification recovery and advanced network settings.
 [TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.
 

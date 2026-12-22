@@ -4,18 +4,19 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 
 ## Current desktop modules
 
-- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Batch URL Import, Video Information, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
+- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Batch URL Import, Video Information, Comment Download, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
 - Kirin Search discovery for YouTube and Bilibili, including Video / Original audio filters, relevance / latest / views sorting, paginated results, recent searches and favourites.
 - Search results can be queued as video or audio without changing the normal downloader execution and format selection logic. Direct video URLs are handed back to Home for normal format inspection.
 - Batch URL Import extracts unique HTTP(S) links from pasted text, previews the detected links and queues them as video or audio.
 - Video Information fetches YouTube metadata, automatically saves local snapshots, supports review/deletion and exports TXT or JSON.
+- Comment Download retrieves YouTube comments and replies through yt-dlp, automatically stores non-empty sets, supports top/newest retrieval, reply-only filtering, pagination, and TXT/CSV/JSON export.
 - yt-dlp URL inspection, media metadata and available-format parsing.
 - Video/audio download queue with progress, cancellation, retry and persistent history.
 - Thumbnail preview and export as JPG, PNG or WebP.
 - Local media conversion using FFmpeg with Android-derived presets, codecs, containers, trim, bitrate, resolution, FPS, metadata and subtitle controls.
 - Gallery-DL Codeberg updater, isolated Python venv, URL inspection, extractor diagnostics, config, cookies, cache, export filters and sandboxed downloads.
 
-Saved Sources / Global Feed, comment tools, dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
+Saved Sources / Global Feed and dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
 
 ## Requirements
 
@@ -23,7 +24,7 @@ Saved Sources / Global Feed, comment tools, dedicated cookie profiles, update UI
 - JDK 21
 - Gradle 9.8.1
 - Python 3.9+ (for Gallery-DL; selected Python is only used to create KirinDL's private venv)
-- yt-dlp.exe (for media downloads and Kirin Search)
+- yt-dlp.exe (for media downloads, Kirin Search, Video Information and Comment Download)
 - ffmpeg.exe (for downloads requiring merge, audio conversion, WebP thumbnails and media conversion)
 - ffprobe.exe (optional; enables converter percentage progress)
 
