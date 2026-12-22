@@ -42,6 +42,8 @@ Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Se
 
 - Settings, downloads and history: %LOCALAPPDATA%\KirinDL
 - Kirin Search history and UI state: %LOCALAPPDATA%\KirinDL\kirin-search
+- Saved Video Information: %LOCALAPPDATA%\KirinDL\video-information.json
+- Saved Comment Sets: %LOCALAPPDATA%\KirinDL\comment-sets.json
 - Downloads: %USERPROFILE%\Downloads\KirinDL
 - Thumbnails: %USERPROFILE%\Downloads\KirinDL\Thumbnails
 - Converted media: %USERPROFILE%\Downloads\KirinDL\Media Converter

@@ -28,7 +28,7 @@ class YtDlpCommentArgumentsTest {
 
     @Test
     fun newestModeOmitsTopSortOverrideAndRejectsInvalidLimits() {
-        val args = YtDlpEngine.buildCommentArguments(
+        val args = engine().buildCommentArguments(
             executable = "yt-dlp",
             url = "https://youtu.be/abcdefghijk",
             maxComments = Int.MAX_VALUE,
@@ -36,7 +36,7 @@ class YtDlpCommentArgumentsTest {
         )
         assertTrue(args.contains("youtube:max_comments=2147483647,all,all,all"))
         assertFailsWith<IllegalArgumentException> {
-            YtDlpEngine.buildCommentArguments("yt-dlp","https://youtu.be/abcdefghijk",0,true)
+            engine().buildCommentArguments("yt-dlp","https://youtu.be/abcdefghijk",0,true)
         }
     }
 }

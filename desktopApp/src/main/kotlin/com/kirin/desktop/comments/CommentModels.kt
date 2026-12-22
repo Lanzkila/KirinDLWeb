@@ -43,7 +43,7 @@ data class CommentDownloadSnapshot(
     val comments: List<DownloadedComment>,
 ) {
     val topLevelCount: Int get() = comments.count { !it.isReply }
-    val replyCount: Int get() = comments.count(DownloadedComment::isReply)
+    val replyCount: Int get() = comments.count { it.isReply }
 }
 
 enum class CommentFetchLimit(val label: String, val count: Int) {
