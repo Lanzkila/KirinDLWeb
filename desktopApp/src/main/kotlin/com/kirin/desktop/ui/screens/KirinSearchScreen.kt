@@ -19,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -67,6 +68,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KirinSearchScreen(
     downloads: DownloadManager,
@@ -97,8 +99,8 @@ fun KirinSearchScreen(
         val filtered = if (source == SearchSource.YOUTUBE) {
             when (filter) {
                 SearchFilter.ALL -> results
-                SearchFilter.VIDEO -> results.filterNot(KirinSearchEngine::isMusicResult)
-                SearchFilter.ORIGINAL_AUDIO -> results.filter(KirinSearchEngine::isOriginalAudioResult)
+                SearchFilter.VIDEO -> results.filterNot { KirinSearchEngine.isMusicResult(it) }
+                SearchFilter.ORIGINAL_AUDIO -> results.filter { KirinSearchEngine.isOriginalAudioResult(it) }
             }
         } else {
             results

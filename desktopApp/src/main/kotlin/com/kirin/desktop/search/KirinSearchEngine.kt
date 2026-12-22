@@ -518,13 +518,8 @@ class KirinSearchEngine(
 
         private fun normalizeUrl(rawUrl: String, id: String, source: SearchSource): String? {
             if (isHttpUrl(rawUrl)) {
-                if (looksLikeDirectVideoUrl(rawUrl)) return rawUrl
-                if (source == SearchSource.YOUTUBE && id.length in 8..15 &&
-                    !id.startsWith("UC", ignoreCase = true)
-                ) {
-                    return "https://www.youtube.com/watch?v=" + id
-                }
-                return null
+                // Do not reinterpret an explicitly supplied, unsupported HTTP URL as a YouTube ID.
+                return rawUrl.takeIf(::looksLikeDirectVideoUrl)
             }
 
             return when (source) {
