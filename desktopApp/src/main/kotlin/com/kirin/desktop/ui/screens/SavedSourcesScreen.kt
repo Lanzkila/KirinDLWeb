@@ -20,7 +20,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,8 +51,6 @@ fun SavedSourcesScreen(
     val selectedUrls = remember(controller.selectedSourceId) { mutableStateListOf<String>() }
     val selected = controller.selectedSource
     val result = controller.browseResult
-
-    DisposableEffect(controller) { onDispose { controller.close() } }
 
     fun queue(items: List<SavedSourceItem>) {
         var success = 0

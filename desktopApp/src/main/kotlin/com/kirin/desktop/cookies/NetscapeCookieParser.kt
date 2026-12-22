@@ -38,16 +38,11 @@ object NetscapeCookieParser {
 
         val unique = LinkedHashMap<String, NetscapeCookie>()
         val output = ArrayList<String>()
-        var hasHeader = false
 
         content.lineSequence().forEachIndexed { index, original ->
             val line = original.removeSuffix("\r")
             if (line.isBlank()) return@forEachIndexed
             if (line.equals(HEADER, true) || line.equals("# HTTP Cookie File", true)) {
-                if (!hasHeader) {
-                    output += HEADER
-                    hasHeader = true
-                }
                 return@forEachIndexed
             }
 

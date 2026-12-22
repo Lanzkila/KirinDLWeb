@@ -8,10 +8,11 @@ class CookieCommandLineTest {
     @Test
     fun addsActiveCookieFileImmediatelyAfterExecutable() {
         val command = listOf("yt-dlp.exe", "--dump-single-json", "https://youtube.com/watch?v=abcdefghijk")
-        val result = CookieCommandLine.withCookieFile(command, Path.of("C:/KirinDL/cookie jar.txt"))
+        val cookieFile = Path.of("cookie jar.txt").toAbsolutePath().normalize()
+        val result = CookieCommandLine.withCookieFile(command, Path.of("cookie jar.txt"))
         assertEquals(
             listOf(
-                "yt-dlp.exe", "--cookies", "C:/KirinDL/cookie jar.txt",
+                "yt-dlp.exe", "--cookies", cookieFile.toString(),
                 "--dump-single-json", "https://youtube.com/watch?v=abcdefghijk",
             ),
             result,
