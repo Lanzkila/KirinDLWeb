@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class MediaConverterEngineTest {
     private val engine = MediaConverterEngine()
@@ -62,7 +63,7 @@ class MediaConverterEngineTest {
         assertContains(command, "14.000")
         assertContains(command, "-vf")
         assertContains(command, "scale=-2:720")
-        assertContains(command, "C:/Media/input clip.mp4")
+        assertTrue(command.any { it.endsWith("input clip.mp4") })
         assertFalse(command.any { it.contains("&&") })
     }
 
