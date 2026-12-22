@@ -23,6 +23,7 @@ import com.kirin.desktop.converter.MediaConverterController
 import com.kirin.desktop.gallery.GalleryDlController
 import com.kirin.desktop.ui.components.Sidebar
 import com.kirin.desktop.ui.navigation.AppDestination
+import com.kirin.desktop.ui.screens.BatchUrlImportScreen
 import com.kirin.desktop.ui.screens.DashboardScreen
 import com.kirin.desktop.ui.screens.DownloadsScreen
 import com.kirin.desktop.ui.screens.GalleryDlScreen
@@ -91,6 +92,7 @@ fun KirinDLApp() {
                                 selectedDestination = AppDestination.DASHBOARD
                             },
                         )
+                        AppDestination.BATCH_IMPORT -> BatchUrlImportScreen(controller.downloads)
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
                         AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)

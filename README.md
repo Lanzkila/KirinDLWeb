@@ -4,16 +4,17 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 
 ## Current desktop modules
 
-- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
+- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Batch URL Import, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
 - Kirin Search discovery for YouTube and Bilibili, including Video / Original audio filters, relevance / latest / views sorting, paginated results, recent searches and favourites.
 - Search results can be queued as video or audio without changing the normal downloader execution and format selection logic. Direct video URLs are handed back to Home for normal format inspection.
+- Batch URL Import extracts unique HTTP(S) links from pasted text, previews the detected links and queues them as video or audio.
 - yt-dlp URL inspection, media metadata and available-format parsing.
 - Video/audio download queue with progress, cancellation, retry and persistent history.
 - Thumbnail preview and export as JPG, PNG or WebP.
 - Local media conversion using FFmpeg with Android-derived presets, codecs, containers, trim, bitrate, resolution, FPS, metadata and subtitle controls.
 - Gallery-DL Codeberg updater, isolated Python venv, URL inspection, extractor diagnostics, config, cookies, cache, export filters and sandboxed downloads.
 
-Saved Sources / Global Feed, batch URL import, video information, comment tools, dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
+Saved Sources / Global Feed, video information, comment tools, dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
 
 ## Requirements
 

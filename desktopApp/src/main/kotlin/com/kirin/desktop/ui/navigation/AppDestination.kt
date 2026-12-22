@@ -8,6 +8,7 @@ enum class AppDestination(
     DOWNLOADS("Downloads", "Active tasks and their current progress."),
     HISTORY("History", "Completed, failed and cancelled downloads."),
     KIRIN_SEARCH("Kirin Search", "Discover media on YouTube and Bilibili."),
+    BATCH_IMPORT("Batch URL Import", "Paste multiple links and add them to the download queue."),
     THUMBNAILS("Thumbnails", "Preview and save YouTube video thumbnails."),
     CONVERTER("Media Converter", "Convert local video and audio with FFmpeg."),
     GALLERY_DL("Gallery-DL", "Download image galleries and media collections."),
