@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 private val pendingTools = listOf(
-    "Saved Sources / Global Feed" to "Save channels, playlists, galleries and mixed media collections.",
     "Cookie Profiles" to "Manage browser cookies and account profiles.",
 )
 

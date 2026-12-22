@@ -21,7 +21,8 @@
 [WIP] Port Batch URL Import with unique URL detection, link preview and Video/Audio queue modes.
 [WIP] Port Video Information YouTube validation, metadata snapshots, saved history and TXT/JSON export.
 [WIP] Port Comment Download with comment limits, top/newest sort, reply handling, auto-save and TXT/CSV/JSON export.
-[TODO] Port Saved Sources / Global Feed, collection browsing, cache and site profiles.
+[WIP] Port Global Feed source CRUD, source classification, pin/order, yt-dlp/gallery-dl browse, 30-minute cache and seven-day stale fallback.
+[TODO] Port remaining Global Feed site-specific collection metadata and source profiles.
 
 [TODO] Port cookie profiles, YouTube verification recovery and advanced network settings.
 [TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.

@@ -241,6 +241,9 @@ class SavedSourcesEngine(
             "hentai" in host || "doujin" in host
     }
 
+    internal fun parseForTest(payload: String, source: SavedSource): SavedSourceBrowseResult =
+        parseYtDlpCollection(payload, source, DEFAULT_LIMIT, 0L)
+
     private fun parseYtDlpCollection(
         payload: String,
         source: SavedSource,
@@ -391,7 +394,20 @@ class SavedSourcesEngine(
             !uri.host.isNullOrBlank() && uri.userInfo.isNullOrBlank()
     }
 
-    private companion object {
+    companion object {
+        internal fun isHentaiMangaCollectionKind(kind: SavedSourceKind): Boolean =
+            kind in setOf(
+                SavedSourceKind.HENTAI_MANGA_ARTIST,
+                SavedSourceKind.HENTAI_MANGA_PUBLISHER,
+                SavedSourceKind.HENTAI_MANGA_GROUP,
+                SavedSourceKind.HENTAI_MANGA_MAGAZINE,
+                SavedSourceKind.HENTAI_MANGA_SERIES,
+                SavedSourceKind.HENTAI_MANGA_CHARACTER,
+                SavedSourceKind.HENTAI_MANGA_TAG,
+                SavedSourceKind.HENTAI_MANGA_LANGUAGE,
+                SavedSourceKind.HENTAI_MANGA_CATEGORY,
+            )
+
         const val DEFAULT_LIMIT = 40
         const val MAX_CACHE_ITEMS = 50
         const val CACHE_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L

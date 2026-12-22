@@ -86,7 +86,7 @@ class SavedSourcesEngineTest {
               ]
             }
         """.trimIndent()
-        val parsed = SavedSourcesEngine.parseForTest(json, source)
+        val parsed = engine.parseForTest(json, source)
         assertEquals("Example playlist", parsed.title)
         assertEquals(1, parsed.items.size)
         assertEquals("https://www.youtube.com/watch?v=abcdefghijk", parsed.items.single().url)
