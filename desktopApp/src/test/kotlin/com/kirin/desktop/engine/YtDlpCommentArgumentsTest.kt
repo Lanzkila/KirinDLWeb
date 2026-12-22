@@ -1,14 +1,18 @@
 package com.kirin.desktop.engine
 
+import com.kirin.desktop.data.DesktopStore
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class YtDlpCommentArgumentsTest {
+    private fun engine() = YtDlpEngine(DesktopStore(Files.createTempDirectory("kirindl-comment-args")))
+
     @Test
     fun usesAndroidCommentOptionsAndTopSortMode() {
-        val args = YtDlpEngine.buildCommentArguments(
+        val args = engine().buildCommentArguments(
             executable = "C:/tools/yt-dlp.exe",
             url = "https://www.youtube.com/watch?v=abcdefghijk",
             maxComments = 500,
