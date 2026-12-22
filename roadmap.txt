@@ -13,14 +13,14 @@
 [WIP] Port the Android home workflow, URL preflight, media metadata and format model.
 [WIP] Implement desktop yt-dlp execution, download queue, progress, cancellation and retry.
 [WIP] Add persistent desktop settings and download history.
-[WIP] Port YouTube thumbnail resolution, JPG/PNG conversion, naming and export.
-[TODO] Port thumbnail preview cache and size estimator.
-[TODO] Port the full Android format-selection flow, custom command templates and playlist handling.
+[WIP] Port YouTube thumbnail URL parsing, max-resolution fallback, JPG/PNG/WebP export and Windows-safe naming.
+[WIP] Port Android Media Converter presets, container/codec choices, batch file processing, trim, metadata, subtitles and progress.
+[TODO] Add thumbnail cache and size estimator.
+[TODO] Port full Android format-selection flow, custom command templates and playlist handling.
 [TODO] Port cookie profiles, YouTube verification recovery and advanced network settings.
-[TODO] Port Gallery-DL engine, gallery history and gallery settings.
+[TODO] Port Gallery-DL engine, extractor settings, gallery history and cookie support.
 [TODO] Port Kirin Search, saved sources and site profiles.
 [TODO] Port batch URL import, video information and comment tools.
-[TODO] Port FFmpeg media converter and remaining utility tools.
 [TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.
 
 ## Runtime and reliability

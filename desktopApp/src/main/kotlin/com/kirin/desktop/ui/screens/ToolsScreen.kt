@@ -21,7 +21,7 @@ private val pendingTools = listOf(
     "Batch URL Import" to "Prepare multiple URLs for the download queue.",
     "Video Information" to "Export detailed media metadata.",
     "Comment Download" to "Export supported video comments.",
-    "Media Converter" to "Convert audio and video with FFmpeg.",
+    "Cookie Profiles" to "Manage browser cookies and account profiles.",
 )
 
 @Composable
