@@ -25,6 +25,7 @@ import com.kirin.desktop.ui.screens.DashboardScreen
 import com.kirin.desktop.ui.screens.DownloadsScreen
 import com.kirin.desktop.ui.screens.HistoryScreen
 import com.kirin.desktop.ui.screens.SettingsScreen
+import com.kirin.desktop.ui.screens.ThumbnailScreen
 import com.kirin.desktop.ui.screens.ToolsScreen
 import com.kirin.desktop.ui.theme.KirinTheme
 
@@ -72,6 +73,7 @@ fun KirinDLApp() {
                         AppDestination.DASHBOARD -> DashboardScreen(controller, downloadItems)
                         AppDestination.DOWNLOADS -> DownloadsScreen(controller, downloadItems)
                         AppDestination.HISTORY -> HistoryScreen(controller, downloadItems)
+                        AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.TOOLS -> ToolsScreen()
                         AppDestination.SETTINGS -> SettingsScreen(controller)
                     }

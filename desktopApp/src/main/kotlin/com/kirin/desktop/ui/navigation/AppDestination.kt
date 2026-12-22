@@ -7,6 +7,7 @@ enum class AppDestination(
     DASHBOARD("Home", "Start a download and see recent activity."),
     DOWNLOADS("Downloads", "Active tasks and their current progress."),
     HISTORY("History", "Completed, failed and cancelled downloads."),
+    THUMBNAILS("Thumbnails", "Preview and save YouTube video thumbnails."),
     TOOLS("More Tools", "Additional KirinDL tools being ported."),
     SETTINGS("Settings", "Output folder and desktop engine configuration."),
 }

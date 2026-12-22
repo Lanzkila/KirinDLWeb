@@ -15,11 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-private val androidTools = listOf(
+private val pendingTools = listOf(
+    "Gallery-DL" to "Image galleries, profiles, cookies and extractor diagnostics.",
     "Kirin Search" to "Search and save supported media sources.",
-    "Gallery-DL" to "Image galleries, profiles and gallery download settings.",
     "Batch URL Import" to "Prepare multiple URLs for the download queue.",
-    "Thumbnail Download" to "Save video thumbnails and artwork.",
     "Video Information" to "Export detailed media metadata.",
     "Comment Download" to "Export supported video comments.",
     "Media Converter" to "Convert audio and video with FFmpeg.",
@@ -36,7 +35,7 @@ fun ToolsScreen() {
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         }
-        items(androidTools) { (name, description) ->
+        items(pendingTools) { (name, description) ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),

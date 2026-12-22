@@ -4,24 +4,25 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 
 ## Port status
 
-The first functional desktop downloader path includes:
+The current desktop port includes:
 
-- Material 3 desktop shell with Home, Downloads, History, More Tools and Settings.
+- Material 3 desktop shell with Home, Downloads, History, Thumbnails, More Tools and Settings.
 - URL inspection through a native yt-dlp process.
 - Media metadata and available-format parsing.
 - Video and audio download queue with progress, cancellation, retry and history.
 - FFmpeg detection and optional audio extraction / video merging.
+- YouTube thumbnail preview and export as JPG, PNG or WebP (WebP requires FFmpeg with libwebp).
 - Persistent desktop settings and download history.
 
-The remaining Android modules are being ported separately. Gallery-DL, search, batch import, thumbnail/comment tools, advanced cookies and formats, update UI and additional settings are not yet implemented in Desktop. The Tools page marks these items as pending rather than presenting them as working features.
+The remaining Android modules are being ported separately. Gallery-DL, Kirin Search, batch import, video information, comment tools, media converter, advanced cookies and formats, update UI and additional settings are not yet implemented in Desktop. The More Tools page marks these items as pending rather than presenting them as working features.
 
 ## Requirements
 
 - Windows 10/11 x64
 - JDK 21
 - Gradle 9.8.1
-- yt-dlp.exe (required)
-- ffmpeg.exe (recommended for best-quality video merging and audio conversion)
+- yt-dlp.exe (required for media downloads and optional video metadata)
+- ffmpeg.exe (recommended for best-quality video merging, audio conversion and WebP thumbnails)
 
 Place executables in runtime/tools/ or configure their paths in Settings. The binaries are intentionally not committed to this source repository.
 
@@ -41,8 +42,9 @@ Create Windows installers:
 
 ## Data locations
 
-- Settings and history: %LOCALAPPDATA%\\KirinDL
-- Default downloads folder: %USERPROFILE%\\Downloads\\KirinDL
+- Settings and history: %LOCALAPPDATA%\KirinDL
+- Default downloads folder: %USERPROFILE%\Downloads\KirinDL
+- Thumbnails: %USERPROFILE%\Downloads\KirinDL\Thumbnails
 
 ## Licensing
 
