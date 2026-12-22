@@ -61,6 +61,12 @@ data class MediaMetadata(
     val originalUrl: String,
     val durationSeconds: Double? = null,
     val formats: List<MediaFormat> = emptyList(),
+    val description: String = "",
+    val tags: List<String> = emptyList(),
+    val viewCount: Long? = null,
+    val likeCount: Long? = null,
+    val uploadDate: String? = null,
+    val durationString: String? = null,
 )
 
 @Serializable

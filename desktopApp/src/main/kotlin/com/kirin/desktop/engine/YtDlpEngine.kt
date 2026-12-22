@@ -165,6 +165,15 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 ?: sourceUrl,
             durationSeconds = root.doubleValue("duration"),
             formats = formats,
+            description = root.stringValue("description").orEmpty().take(MAX_DESCRIPTION_LENGTH),
+            tags = root["tags"]?.let { element ->
+                runCatching { element.jsonArray.mapNotNull { it.jsonPrimitive.contentOrNull } }
+                    .getOrDefault(emptyList())
+            }.orEmpty().take(MAX_TAG_COUNT).map { it.take(MAX_TAG_LENGTH) },
+            viewCount = root.longValue("view_count"),
+            likeCount = root.longValue("like_count"),
+            uploadDate = root.stringValue("upload_date")?.takeIf(String::isNotBlank),
+            durationString = root.stringValue("duration_string")?.takeIf(String::isNotBlank),
         )
     }
 
@@ -404,6 +413,12 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
 
     private fun kotlinx.serialization.json.JsonElement.jsonArrayOrEmpty(): JsonArray =
         runCatching { jsonArray }.getOrDefault(JsonArray(emptyList()))
+
+    private companion object {
+        const val MAX_DESCRIPTION_LENGTH = 100_000
+        const val MAX_TAG_COUNT = 200
+        const val MAX_TAG_LENGTH = 300
+    }
 
     private data class ProcessOutput(val exitCode: Int, val stdout: String, val stderr: String)
     private data class StreamingOutput(val exitCode: Int, val output: String, val outputFile: String?)
