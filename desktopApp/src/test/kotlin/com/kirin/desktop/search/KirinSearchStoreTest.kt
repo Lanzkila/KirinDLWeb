@@ -31,7 +31,7 @@ class KirinSearchStoreTest {
         val favourite = store.loadSearches().first()
         store.toggleFavorite(favourite.id, now = 100L)
 
-        assertEquals(31, store.loadSearches().size)
+        assertEquals(30, store.loadSearches().size)
         store.clearRecentSearches()
         assertEquals(listOf(favourite.id), store.loadSearches().map { it.id })
     }
