@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 private val pendingTools = listOf(
-    "Kirin Search" to "Search and save supported media sources.",
+    "Saved Sources / Global Feed" to "Save channels, playlists, galleries and mixed media collections.",
     "Batch URL Import" to "Prepare multiple URLs for the download queue.",
     "Video Information" to "Export detailed media metadata.",
     "Comment Download" to "Export supported video comments.",

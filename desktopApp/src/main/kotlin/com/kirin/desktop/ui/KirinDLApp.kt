@@ -27,6 +27,7 @@ import com.kirin.desktop.ui.screens.DashboardScreen
 import com.kirin.desktop.ui.screens.DownloadsScreen
 import com.kirin.desktop.ui.screens.GalleryDlScreen
 import com.kirin.desktop.ui.screens.HistoryScreen
+import com.kirin.desktop.ui.screens.KirinSearchScreen
 import com.kirin.desktop.ui.screens.MediaConverterScreen
 import com.kirin.desktop.ui.screens.SettingsScreen
 import com.kirin.desktop.ui.screens.ThumbnailScreen
@@ -83,6 +84,13 @@ fun KirinDLApp() {
                         AppDestination.DASHBOARD -> DashboardScreen(controller, downloadItems)
                         AppDestination.DOWNLOADS -> DownloadsScreen(controller, downloadItems)
                         AppDestination.HISTORY -> HistoryScreen(controller, downloadItems)
+                        AppDestination.KIRIN_SEARCH -> KirinSearchScreen(
+                            downloads = controller.downloads,
+                            onOpenInHome = { url ->
+                                controller.urlInput = url
+                                selectedDestination = AppDestination.DASHBOARD
+                            },
+                        )
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
                         AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)

@@ -17,12 +17,10 @@
 [WIP] Port Android Media Converter presets, container/codec choices, batch file processing, trim, metadata, subtitles and progress.
 [WIP] Port Gallery-DL Codeberg updater, isolated Python runtime, extractor inspection, diagnostics and download execution.
 [WIP] Port Gallery-DL config, cookies, cache, export filters, history and safe [Site]/[Gallery] exports.
-[TODO] Add Gallery-DL multi-URL queue management and detailed preview gallery.
-[TODO] Port thumbnail cache and size estimator.
-[TODO] Port full Android format-selection flow, custom command templates and playlist handling.
-[TODO] Port cookie profiles, YouTube verification recovery and advanced network settings.
-[TODO] Port Kirin Search, saved sources and site profiles.
+[WIP] Port Kirin Search YouTube/Bilibili discovery, content filters, sorting, results queue, recent-search history and favourites.
+[TODO] Port Saved Sources / Global Feed, collection browsing, cache and site profiles.
 [TODO] Port batch URL import, video information and comment tools.
+[TODO] Port cookie profiles, YouTube verification recovery and advanced network settings.
 [TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.
 
 ## Runtime and reliability

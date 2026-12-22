@@ -4,14 +4,16 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 
 ## Current desktop modules
 
-- Material 3 desktop shell: Home, Downloads, History, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
+- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
+- Kirin Search discovery for YouTube and Bilibili, including Video / Original audio filters, relevance / latest / views sorting, paginated results, recent searches and favourites.
+- Search results can be queued as video or audio without changing the normal downloader execution and format selection logic. Direct video URLs are handed back to Home for normal format inspection.
 - yt-dlp URL inspection, media metadata and available-format parsing.
 - Video/audio download queue with progress, cancellation, retry and persistent history.
 - Thumbnail preview and export as JPG, PNG or WebP.
 - Local media conversion using FFmpeg with Android-derived presets, codecs, containers, trim, bitrate, resolution, FPS, metadata and subtitle controls.
 - Gallery-DL Codeberg updater, isolated Python venv, URL inspection, extractor diagnostics, config, cookies, cache, export filters and sandboxed downloads.
 
-Kirin Search, batch URL import, video information, comment tools, dedicated cookie profiles, update UI and other advanced settings are still pending. These are listed as pending in More Tools instead of appearing as working features.
+Saved Sources / Global Feed, batch URL import, video information, comment tools, dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
 
 ## Requirements
 
@@ -19,7 +21,7 @@ Kirin Search, batch URL import, video information, comment tools, dedicated cook
 - JDK 21
 - Gradle 9.8.1
 - Python 3.9+ (for Gallery-DL; selected Python is only used to create KirinDL's private venv)
-- yt-dlp.exe (for media downloads)
+- yt-dlp.exe (for media downloads and Kirin Search)
 - ffmpeg.exe (for downloads requiring merge, audio conversion, WebP thumbnails and media conversion)
 - ffprobe.exe (optional; enables converter percentage progress)
 
@@ -35,7 +37,8 @@ Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Se
 
 ## Data locations
 
-- Settings and history: %LOCALAPPDATA%\KirinDL
+- Settings, downloads and history: %LOCALAPPDATA%\KirinDL
+- Kirin Search history and UI state: %LOCALAPPDATA%\KirinDL\kirin-search
 - Downloads: %USERPROFILE%\Downloads\KirinDL
 - Thumbnails: %USERPROFILE%\Downloads\KirinDL\Thumbnails
 - Converted media: %USERPROFILE%\Downloads\KirinDL\Media Converter
