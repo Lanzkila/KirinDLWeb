@@ -79,6 +79,7 @@ class CookieProfilesStore(
             saveProfiles(current + profile)
             if (activeId() == null) writeAtomically(activeFile, id)
         } catch (error: Exception) {
+            runCatching { saveProfiles(current) }
             Files.deleteIfExists(jar)
             throw error
         }

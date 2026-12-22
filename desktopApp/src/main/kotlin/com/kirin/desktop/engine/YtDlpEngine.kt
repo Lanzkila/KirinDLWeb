@@ -497,7 +497,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         onProgress: (DownloadProgress) -> Unit,
     ): StreamingOutput = suspendCancellableCoroutine { continuation ->
         val process = try {
-            ProcessBuilder(command).redirectErrorStream(true).start()
+            ProcessBuilder(applyActiveCookieProfile(command)).redirectErrorStream(true).start()
         } catch (error: Exception) {
             continuation.resumeWithException(
                 IllegalStateException("Unable to start yt-dlp: " + error.message, error),
