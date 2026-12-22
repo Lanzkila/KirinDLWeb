@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 
 private val pendingTools = listOf(
     "Saved Sources / Global Feed" to "Save channels, playlists, galleries and mixed media collections.",
-    "Video Information" to "Export detailed media metadata.",
     "Comment Download" to "Export supported video comments.",
     "Cookie Profiles" to "Manage browser cookies and account profiles.",
 )

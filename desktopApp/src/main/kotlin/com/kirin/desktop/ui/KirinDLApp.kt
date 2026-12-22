@@ -33,6 +33,8 @@ import com.kirin.desktop.ui.screens.MediaConverterScreen
 import com.kirin.desktop.ui.screens.SettingsScreen
 import com.kirin.desktop.ui.screens.ThumbnailScreen
 import com.kirin.desktop.ui.screens.ToolsScreen
+import com.kirin.desktop.ui.screens.VideoInformationScreen
+import com.kirin.desktop.video.VideoInformationController
 import com.kirin.desktop.ui.theme.KirinTheme
 
 @Composable
@@ -40,14 +42,16 @@ fun KirinDLApp() {
     val controller = remember { DesktopAppController() }
     val converterController = remember { MediaConverterController() }
     val galleryController = remember { GalleryDlController() }
+    val videoInformationController = remember { VideoInformationController() }
     val downloadItems by controller.downloads.items.collectAsState()
     var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
 
-    DisposableEffect(controller, converterController, galleryController) {
+    DisposableEffect(controller, converterController, galleryController, videoInformationController) {
         onDispose {
             controller.close()
             converterController.close()
             galleryController.close()
+            videoInformationController.close()
         }
     }
 
@@ -93,6 +97,7 @@ fun KirinDLApp() {
                             },
                         )
                         AppDestination.BATCH_IMPORT -> BatchUrlImportScreen(controller.downloads)
+                        AppDestination.VIDEO_INFO -> VideoInformationScreen(videoInformationController)
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
                         AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
