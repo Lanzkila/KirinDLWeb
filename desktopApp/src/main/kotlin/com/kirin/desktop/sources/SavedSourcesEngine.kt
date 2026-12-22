@@ -81,7 +81,7 @@ class SavedSourcesEngine(
         source: SavedSource,
         limit: Int,
     ): SavedSourceBrowseResult {
-        if (isHentaiMangaCollectionKind(source.kind)) return browseGallery(source, limit)
+        if (SavedSourcesEngine.isHentaiMangaCollectionKind(source.kind)) return browseGallery(source, limit)
         return when (source.engine) {
             SavedSourceEngine.YT_DLP -> browseYtDlp(source, limit)
             SavedSourceEngine.GALLERY_DL -> browseGallery(source, limit)
