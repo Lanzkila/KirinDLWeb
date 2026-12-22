@@ -1,67 +1,74 @@
-# KirinDL Web
+# KirinDL Desktop
 
-The independent web platform for KirinDL. This repository remains separate from the Android application repository.
+**Desktop-only KirinDL implementation.** This repository is reserved for the Windows desktop application and its desktop runtime.
 
-## Project status
+The Android application remains in [Lanzkila/KirinDL](https://github.com/Lanzkila/KirinDL). This repository is independent: its build, packaging, runtime layout and release workflow must not change the Android project.
 
-The migrated information pages remain available. A web-specific downloader preview is in preview.html. The web engine API has been implemented in server/ but has not yet been deployed to a public backend host.
+## Current scope
 
-- Part 1 preview: https://raw.githack.com/Lanzkila/KirinDLWeb/main/preview.html
-- Web redesign plan: docs/roadmap/web-redesign-plan.txt
-- Progress 1–9: docs/roadmap/progress-1-9.md
-- Backend API and run guide: server/README.md
+- Windows 10/11 x64 is the first build target.
+- Kotlin/JVM and Compose Multiplatform Desktop.
+- Material 3 desktop interface.
+- Native Windows packaging through the Compose Gradle plugin and jpackage.
+- Separate runtime adapters for yt-dlp, gallery-dl, FFmpeg and aria2.
+- Local configuration, download history, queue and logs.
 
-The web UI now submits tasks to a real backend API when apiBase is configured. It no longer simulates download progress. On a hosted Pages preview with no API configured, it displays a clear backend-not-configured message.
+The repository has been reset to a desktop-only foundation. The current UI is a scaffold; downloader engines and Android feature parity have **not** been implemented yet.
 
-## Repository layout
+## Requirements
 
-    KirinDLWeb/
-    ├── docs/                    Architecture, bridge and development notes
-    ├── engine/                  Web engine contracts and adapters map
-    ├── pages/                   Migrated information pages
-    ├── pages-assets/            Migrated site assets
-    ├── preview.html             Web-specific downloader preview
-    ├── public/                  Frontend modules and public config
-    ├── server/                  FastAPI backend, yt-dlp and gallery-dl adapters
-    ├── scripts/                 Development server and static build
-    └── tests/                   Frontend unit tests
+- JDK 21
+- Gradle 9.8.1
+- Windows 10/11 x64 for native Windows packaging
 
-## Local development
+Kotlin 2.5.0 is configured with Gradle 9.8.1, which is within the documented fully supported Gradle range for that Kotlin release.
 
-Requirements: Node.js 22+ and Python 3.12+ (or Docker).
+## Build and run
 
-Start the frontend:
+From the repository root:
 
-    npm run dev
+```powershell
+gradle :desktopApp:run
+```
 
-Build/test the frontend:
+Run tests and create a distributable application image:
 
-    npm test
-    npm run build
+```powershell
+gradle :desktopApp:test :desktopApp:createDistributable
+```
 
-Start the backend locally:
+Create Windows installers on a Windows runner:
 
-    python -m venv .venv
-    . .venv/bin/activate
-    pip install -r server/requirements-dev.txt
-    KIRINDL_DATA_DIR=./.downloads uvicorn kirindl_server.main:app --app-dir server --reload
+```powershell
+gradle :desktopApp:packageExe :desktopApp:packageMsi
+```
 
-Or use Docker from the repository root:
+The generated package output is placed under `desktopApp/build/compose/binaries/`.
 
-    docker build -f server/Dockerfile -t kirindl-web-engine .
-    docker run --rm -p 8000:8000 -v kirindl-downloads:/data --env-file server/.env.example kirindl-web-engine
+## Project layout
 
-For local preview, public/kirindl-config.js defaults to the local backend URL. For production, set apiBase there to the HTTPS URL of the deployed backend.
+```text
+.
+├── .github/workflows/       # Desktop CI
+├── assets/                  # Desktop branding and icons
+├── config/                  # Default application configuration
+├── desktopApp/              # Compose Desktop application
+├── docs/                    # Architecture and development notes
+├── engine/                  # Downloader engine adapters
+├── gradle/                  # Version catalog
+├── packaging/windows/       # Windows installer configuration
+├── runtime/                 # Desktop runtime support
+├── scripts/windows/         # Windows developer scripts
+├── tests/                   # Cross-module test resources
+└── roadmap.txt              # Desktop implementation roadmap
+```
 
-## Backend capabilities and boundaries
+## Engine policy
 
-- yt-dlp handles supported video/audio media.
-- gallery-dl handles supported image galleries and packages multiple outputs into ZIP.
-- FFmpeg is installed in the backend Docker image for media merging.
-- The backend exposes task creation, status, cancellation and file download endpoints.
-- GitHub Pages only serves static frontend content. It cannot run yt-dlp, gallery-dl or FFmpeg.
-- The backend is implemented but has not been deployed to a public server. Public live downloads will not work until a backend host is configured.
-- Never put the server API token, cookies or other secrets in frontend JavaScript.
-- The Android repository is untouched; this web engine is an independent runtime.
+Third-party executables are not committed to the source tree. Their versions, download sources, checksums, extraction and lifecycle will be managed explicitly by the desktop runtime. Do not download or execute an engine binary without validating its source and checksum.
 
-See server/README.md for security limits and deployment notes.
+## Licensing and attribution
+
+KirinDL Desktop is distributed under GPL-3.0. The Android project lineage and upstream notices must be retained when porting or adapting existing KirinDL/SealPlus/Seal code. Third-party engines retain their own licenses.
+
+See [LICENSE](LICENSE).

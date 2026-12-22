@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://lanzkila.github.io/KirinDLWeb/sitemap.xml

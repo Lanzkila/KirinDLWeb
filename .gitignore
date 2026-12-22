@@ -1,8 +1,39 @@
-node_modules/
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Generated packages
 dist/
-.DS_Store
-Thumbs.db
+release/
+
+# Local runtime and downloader data
+runtime/tools/*
+!runtime/tools/README.md
+downloads/
+logs/
 *.log
+*.db
+*.db-shm
+*.db-wal
+*.part
+*.tmp
+
+# Secrets and local configuration
 .env
 .env.*
 !.env.example
+*.jks
+*.keystore
+keystore.properties
+
+# OS
+.DS_Store
+Thumbs.db

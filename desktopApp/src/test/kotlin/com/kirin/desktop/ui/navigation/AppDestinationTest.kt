@@ -1,0 +1,24 @@
+package com.kirin.desktop.ui.navigation
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+class AppDestinationTest {
+    @Test
+    fun everyDestinationHasNonBlankMetadata() {
+        assertFalse(AppDestination.entries.isEmpty())
+        AppDestination.entries.forEach { destination ->
+            assertFalse(destination.title.isBlank())
+            assertFalse(destination.description.isBlank())
+        }
+    }
+
+    @Test
+    fun desktopNavigationContainsExpectedSections() {
+        assertEquals(
+            listOf("Dashboard", "Downloads", "History", "Settings"),
+            AppDestination.entries.map(AppDestination::title),
+        )
+    }
+}

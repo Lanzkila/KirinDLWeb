@@ -1,0 +1,33 @@
+# KirinDL Desktop Roadmap
+
+## Repository reset
+[WIP] Replace the former web/backend tree with a desktop-only project foundation.
+[WIP] Keep Android source and Android release workflows isolated in Lanzkila/KirinDL.
+
+## Desktop foundation
+[WIP] Establish Kotlin/JVM + Compose Multiplatform Desktop build.
+[WIP] Add Windows x64 CI, unit-test task and distributable application-image task.
+[TODO] Run the first Windows CI build and fix every build/test/package issue.
+[TODO] Add application icon, Windows metadata and installer verification.
+
+## Application architecture
+[TODO] Define platform-neutral download task, progress, queue and history models.
+[TODO] Add persistent desktop storage and safe app-data directory handling.
+[TODO] Add structured logging, cancellation and process lifecycle management.
+
+## Download engines
+[TODO] Implement yt-dlp Windows runtime adapter and version/checksum validation.
+[TODO] Implement gallery-dl runtime adapter and Python runtime strategy.
+[TODO] Implement FFmpeg discovery, validation and process integration.
+[TODO] Implement aria2 runtime adapter and optional engine selection.
+
+## Product features
+[TODO] Build URL input, extractor preflight and format selection.
+[TODO] Build downloads queue, progress, pause/cancel and retry.
+[TODO] Build history, open-file and output-folder actions.
+[TODO] Build settings, cookies, engine management and diagnostics.
+
+## Release
+[TODO] Build and test Windows EXE/MSI installers on Windows runners.
+[TODO] Verify install, launch, upgrade, uninstall and clean reinstall.
+[TODO] Publish desktop installers directly to GitHub Releases after validation.

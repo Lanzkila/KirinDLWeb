@@ -1,0 +1,50 @@
+name: KirinDL Desktop Windows CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/desktop-windows.yml"
+      - "desktopApp/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kirindl-desktop-windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle 9.8.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.1"
+
+      - name: Run desktop unit tests
+        run: gradle :desktopApp:test --no-daemon --stacktrace
+
+      - name: Compile and create Windows application image
+        run: gradle :desktopApp:check :desktopApp:createDistributable --no-daemon --stacktrace

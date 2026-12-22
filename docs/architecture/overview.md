@@ -1,15 +1,22 @@
-# Architecture overview
+# Desktop architecture overview
 
-## Platform split
+## Application boundary
 
-- **KirinDL Android** owns the native Android UI, native download services, app storage, notifications, and platform-specific engines.
-- **KirinDLWeb** owns the browser UI, browser-compatible features, and web integration contracts.
-- **Backend (future)** owns only the operations that cannot safely or practically run in the browser.
+The Desktop application is independent from the Android Gradle application. Android platform APIs, Android storage APIs, Android services and Android-only downloader wrappers must not be imported into this project.
 
-## Runtime flow
+## Layers
 
-The browser UI calls browser services directly where possible. Operations requiring server resources go through a secured backend. Users may hand a supported request to the installed Android app through a verified and explicitly configured app link once both sides implement the same protocol.
+- UI: Compose Desktop screens and navigation.
+- Application: use cases coordinating URL inspection, downloads, cancellation and history.
+- Domain: platform-neutral download tasks, engine capabilities and progress models.
+- Engine adapters: process wrappers for yt-dlp, gallery-dl, FFmpeg and aria2.
+- Infrastructure: process execution, filesystem, preferences, persistence and logs.
+- Packaging: Windows native application image and installer generation.
 
-## Repository boundary
+## Runtime rules
 
-This repository does not modify or vendor the Android application source. Cross-platform data is defined through neutral schemas and message contracts.
+- Resolve bundled or managed executables from an explicit runtime directory.
+- Validate engine versions and checksums before execution.
+- Never concatenate untrusted user input into shell command strings. Use process APIs with argument lists.
+- Capture stdout/stderr asynchronously and support cancellation without leaving child processes orphaned.
+- Keep user data outside the installation directory.
