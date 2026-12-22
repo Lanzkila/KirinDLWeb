@@ -104,6 +104,58 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         return parseMetadata(output.stdout, validUrl)
     }
 
+    suspend fun fetchCollectionJson(
+        url: String,
+        limit: Int,
+    ): String {
+        require(limit in 1..50) { "Collection preview limit must be between 1 and 50." }
+        val validUrl = validateMediaUrl(url)
+        val executable = resolveExecutable(
+            store.loadSettings().ytDlpExecutable,
+            listOf("yt-dlp.exe", "yt-dlp"),
+        ) ?: throw IllegalStateException(
+            "yt-dlp was not found. Add yt-dlp.exe to runtime/tools or set its path in Settings.",
+        )
+        val output = runCapture(
+            buildCollectionArguments(executable, validUrl, limit),
+            timeoutSeconds = COLLECTION_BROWSE_TIMEOUT_SECONDS,
+            maxStdoutBytes = MAX_COLLECTION_JSON_BYTES,
+        )
+        if (output.exitCode != 0) {
+            throw IllegalStateException(
+                output.stderr.ifBlank { "yt-dlp could not browse this collection." }.takeLast(2_000),
+            )
+        }
+        return output.stdout
+    }
+
+    internal fun buildCollectionArguments(
+        executable: String,
+        url: String,
+        limit: Int,
+    ): List<String> {
+        require(limit in 1..50) { "Collection preview limit must be between 1 and 50." }
+        val validUrl = validateMediaUrl(url)
+        return listOf(
+            executable,
+            "--ignore-config",
+            "--no-warnings",
+            "--no-progress",
+            "--flat-playlist",
+            "--dump-single-json",
+            "--playlist-end",
+            limit.toString(),
+            "--ignore-errors",
+            "--socket-timeout",
+            "10",
+            "--retries",
+            "1",
+            "--extractor-retries",
+            "1",
+            validUrl,
+        )
+    }
+
     suspend fun fetchCommentsJson(
         url: String,
         maxComments: Int,
@@ -518,6 +570,8 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         const val MAX_COMMENT_JSON_BYTES = 64 * 1024 * 1024
         const val MAX_STDERR_BYTES = 1024 * 1024
         const val COMMENT_FETCH_TIMEOUT_SECONDS = 240L
+        const val MAX_COLLECTION_JSON_BYTES = 16 * 1024 * 1024
+        const val COLLECTION_BROWSE_TIMEOUT_SECONDS = 60L
         const val READER_JOIN_MILLIS = 5_000L
     }
 
