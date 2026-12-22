@@ -4,9 +4,10 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 
 ## Current desktop modules
 
-- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Global Feed, Batch URL Import, Video Information, Comment Download, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
+- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Global Feed, Cookie Profiles, Batch URL Import, Video Information, Comment Download, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
 - Kirin Search discovery for YouTube and Bilibili, including Video / Original audio filters, relevance / latest / views sorting, paginated results, recent searches and favourites.
 - Global Feed saves and browses YouTube channels/playlists, YT Music collections, Bilibili spaces/collections and gallery sources. It includes pin/order controls, a 30-minute fresh cache and seven-day stale-cache recovery.
+- Cookie Profiles imports and validates Netscape jars, stores each profile separately, supports activation/rename/export/delete, and injects the active jar into yt-dlp metadata, search, comments and collection requests.
 - Search results can be queued as video or audio without changing the normal downloader execution and format selection logic. Direct video URLs are handed back to Home for normal format inspection.
 - Batch URL Import extracts unique HTTP(S) links from pasted text, previews the detected links and queues them as video or audio.
 - Video Information fetches YouTube metadata, automatically saves local snapshots, supports review/deletion and exports TXT or JSON.
@@ -29,7 +30,7 @@ dedicated cookie profiles, update UI and other advanced settings remain pending 
 - ffmpeg.exe (for downloads requiring merge, audio conversion, WebP thumbnails and media conversion)
 - ffprobe.exe (optional; enables converter percentage progress)
 
-Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Settings. Gallery-DL source is fetched from Codeberg when installed; its Python bridge dependencies are installed only inside the private venv. No Python packages are installed globally.
+Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Settings. Gallery-DL source is fetched from Codeberg when installed; its Python bridge dependencies are installed only inside the private venv. No Python packages are installed globally. Cookie profile files use the Netscape format and are stored as plaintext under the current Windows user profile; protect the Windows account and never share exported cookie files.
 
 ## Build and run
 

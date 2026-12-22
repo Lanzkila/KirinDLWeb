@@ -9,6 +9,7 @@ enum class AppDestination(
     HISTORY("History", "Completed, failed and cancelled downloads."),
     KIRIN_SEARCH("Kirin Search", "Discover media on YouTube and Bilibili."),
     GLOBAL_FEED("Global Feed", "Browse and manage saved channels, playlists and galleries."),
+    COOKIE_PROFILES("Cookie Profiles", "Import and manage Netscape cookie profiles for yt-dlp."),
     BATCH_IMPORT("Batch URL Import", "Paste multiple links and add them to the download queue."),
     VIDEO_INFO("Video Information", "Fetch, save and export YouTube video metadata."),
     COMMENT_DOWNLOAD("Comment Download", "Fetch, preview and export YouTube comments."),

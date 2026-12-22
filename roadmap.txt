@@ -22,9 +22,10 @@
 [WIP] Port Video Information YouTube validation, metadata snapshots, saved history and TXT/JSON export.
 [WIP] Port Comment Download with comment limits, top/newest sort, reply handling, auto-save and TXT/CSV/JSON export.
 [WIP] Port Global Feed source CRUD, source classification, pin/order, yt-dlp/gallery-dl browse, 30-minute cache and seven-day stale fallback.
+[WIP] Port Cookie Profiles Netscape validation, import/export, active profile selection, rename/delete and yt-dlp cookie injection.
 [TODO] Port remaining Global Feed site-specific collection metadata and source profiles.
 
-[TODO] Port cookie profiles, YouTube verification recovery and advanced network settings.
+[TODO] Port YouTube verification recovery and advanced network settings.
 [TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.
 
 ## Runtime and reliability

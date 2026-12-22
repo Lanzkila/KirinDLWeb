@@ -3,6 +3,7 @@ package com.kirin.desktop.engine
 import com.kirin.desktop.data.AppPaths
 import com.kirin.desktop.data.DesktopSettings
 import com.kirin.desktop.data.DesktopStore
+import com.kirin.desktop.cookies.CookieProfilesStore
 import com.kirin.desktop.data.DownloadItem
 import com.kirin.desktop.data.MediaFormat
 import com.kirin.desktop.data.MediaKind
@@ -406,13 +407,24 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         return null
     }
 
+    private fun applyActiveCookieProfile(command: List<String>): List<String> {
+        if (command.any { it == "--cookies" }) return command
+        val cookieFile = CookieProfilesStore().getActiveCookieFile() ?: return command
+        return buildList(command.size + 2) {
+            add(command.first())
+            add("--cookies")
+            add(cookieFile.toAbsolutePath().normalize().toString())
+            addAll(command.drop(1))
+        }
+    }
+
     private suspend fun runCapture(
         command: List<String>,
         timeoutSeconds: Long,
         maxStdoutBytes: Int = MAX_METADATA_JSON_BYTES,
     ): ProcessOutput = suspendCancellableCoroutine { continuation ->
         val process = try {
-            ProcessBuilder(command).start()
+            ProcessBuilder(applyActiveCookieProfile(command)).start()
         } catch (error: Exception) {
             continuation.resumeWithException(
                 IllegalStateException("Unable to start yt-dlp: " + error.message, error),

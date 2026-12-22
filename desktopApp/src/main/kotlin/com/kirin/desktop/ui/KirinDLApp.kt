@@ -21,12 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.converter.MediaConverterController
 import com.kirin.desktop.comments.CommentDownloadController
+import com.kirin.desktop.cookies.CookieProfilesController
 import com.kirin.desktop.gallery.GalleryDlController
 import com.kirin.desktop.sources.SavedSourcesController
 import com.kirin.desktop.ui.components.Sidebar
 import com.kirin.desktop.ui.navigation.AppDestination
 import com.kirin.desktop.ui.screens.BatchUrlImportScreen
 import com.kirin.desktop.ui.screens.CommentDownloadScreen
+import com.kirin.desktop.ui.screens.CookieProfilesScreen
 import com.kirin.desktop.ui.screens.DashboardScreen
 import com.kirin.desktop.ui.screens.DownloadsScreen
 import com.kirin.desktop.ui.screens.GalleryDlScreen
@@ -49,10 +51,11 @@ fun KirinDLApp() {
     val videoInformationController = remember { VideoInformationController() }
     val commentDownloadController = remember { CommentDownloadController() }
     val savedSourcesController = remember { SavedSourcesController() }
+    val cookieProfilesController = remember { CookieProfilesController() }
     val downloadItems by controller.downloads.items.collectAsState()
     var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
 
-    DisposableEffect(controller, converterController, galleryController, videoInformationController, commentDownloadController, savedSourcesController) {
+    DisposableEffect(controller, converterController, galleryController, videoInformationController, commentDownloadController, savedSourcesController, cookieProfilesController) {
         onDispose {
             controller.close()
             converterController.close()
@@ -60,6 +63,7 @@ fun KirinDLApp() {
             videoInformationController.close()
             commentDownloadController.close()
             savedSourcesController.close()
+            cookieProfilesController.close()
         }
     }
 
@@ -97,6 +101,7 @@ fun KirinDLApp() {
                         AppDestination.DASHBOARD -> DashboardScreen(controller, downloadItems)
                         AppDestination.DOWNLOADS -> DownloadsScreen(controller, downloadItems)
                         AppDestination.HISTORY -> HistoryScreen(controller, downloadItems)
+                        AppDestination.COOKIE_PROFILES -> CookieProfilesScreen(cookieProfilesController)
                         AppDestination.GLOBAL_FEED -> SavedSourcesScreen(
                             controller = savedSourcesController,
                             downloads = controller.downloads,
