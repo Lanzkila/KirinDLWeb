@@ -4,25 +4,26 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 
 ## Current desktop modules
 
-- Material 3 desktop shell: Home, Downloads, History, Thumbnails, Media Converter, More Tools and Settings.
+- Material 3 desktop shell: Home, Downloads, History, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
 - yt-dlp URL inspection, media metadata and available-format parsing.
 - Video/audio download queue with progress, cancellation, retry and persistent history.
 - Thumbnail preview and export as JPG, PNG or WebP.
 - Local media conversion using FFmpeg with Android-derived presets, codecs, containers, trim, bitrate, resolution, FPS, metadata and subtitle controls.
-- Persistent desktop and converter settings.
+- Gallery-DL Codeberg updater, isolated Python venv, URL inspection, extractor diagnostics, config, cookies, cache, export filters and sandboxed downloads.
 
-Gallery-DL, Kirin Search, batch URL import, video information, comment tools, cookie profiles, update UI and other advanced settings are still pending. These are listed as pending in More Tools instead of appearing as working features.
+Kirin Search, batch URL import, video information, comment tools, dedicated cookie profiles, update UI and other advanced settings are still pending. These are listed as pending in More Tools instead of appearing as working features.
 
 ## Requirements
 
 - Windows 10/11 x64
 - JDK 21
 - Gradle 9.8.1
-- yt-dlp.exe (for downloads)
+- Python 3.9+ (for Gallery-DL; selected Python is only used to create KirinDL's private venv)
+- yt-dlp.exe (for media downloads)
 - ffmpeg.exe (for downloads requiring merge, audio conversion, WebP thumbnails and media conversion)
-- ffprobe.exe (optional; enables conversion percentage progress)
+- ffprobe.exe (optional; enables converter percentage progress)
 
-Place the executables in runtime/tools/ or configure their paths in Settings. The binaries are not committed to this source repository.
+Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Settings. Gallery-DL source is fetched from Codeberg when installed; its Python bridge dependencies are installed only inside the private venv. No Python packages are installed globally.
 
 ## Build and run
 
@@ -38,6 +39,7 @@ Place the executables in runtime/tools/ or configure their paths in Settings. Th
 - Downloads: %USERPROFILE%\Downloads\KirinDL
 - Thumbnails: %USERPROFILE%\Downloads\KirinDL\Thumbnails
 - Converted media: %USERPROFILE%\Downloads\KirinDL\Media Converter
+- Gallery-DL engine, config, cookies and cache: %LOCALAPPDATA%\KirinDL
 
 ## Licensing
 

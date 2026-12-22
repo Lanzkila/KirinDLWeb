@@ -20,10 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.converter.MediaConverterController
+import com.kirin.desktop.gallery.GalleryDlController
 import com.kirin.desktop.ui.components.Sidebar
 import com.kirin.desktop.ui.navigation.AppDestination
 import com.kirin.desktop.ui.screens.DashboardScreen
 import com.kirin.desktop.ui.screens.DownloadsScreen
+import com.kirin.desktop.ui.screens.GalleryDlScreen
 import com.kirin.desktop.ui.screens.HistoryScreen
 import com.kirin.desktop.ui.screens.MediaConverterScreen
 import com.kirin.desktop.ui.screens.SettingsScreen
@@ -35,13 +37,15 @@ import com.kirin.desktop.ui.theme.KirinTheme
 fun KirinDLApp() {
     val controller = remember { DesktopAppController() }
     val converterController = remember { MediaConverterController() }
+    val galleryController = remember { GalleryDlController() }
     val downloadItems by controller.downloads.items.collectAsState()
     var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
 
-    DisposableEffect(controller, converterController) {
+    DisposableEffect(controller, converterController, galleryController) {
         onDispose {
             controller.close()
             converterController.close()
+            galleryController.close()
         }
     }
 
@@ -81,6 +85,7 @@ fun KirinDLApp() {
                         AppDestination.HISTORY -> HistoryScreen(controller, downloadItems)
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
+                        AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
                         AppDestination.TOOLS -> ToolsScreen()
                         AppDestination.SETTINGS -> SettingsScreen(controller)
                     }

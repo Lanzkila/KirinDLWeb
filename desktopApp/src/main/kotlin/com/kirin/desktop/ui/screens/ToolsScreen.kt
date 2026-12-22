@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 private val pendingTools = listOf(
-    "Gallery-DL" to "Image galleries, profiles, cookies and extractor diagnostics.",
     "Kirin Search" to "Search and save supported media sources.",
     "Batch URL Import" to "Prepare multiple URLs for the download queue.",
     "Video Information" to "Export detailed media metadata.",

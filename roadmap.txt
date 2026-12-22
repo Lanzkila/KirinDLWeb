@@ -15,17 +15,20 @@
 [WIP] Add persistent desktop settings and download history.
 [WIP] Port YouTube thumbnail URL parsing, max-resolution fallback, JPG/PNG/WebP export and Windows-safe naming.
 [WIP] Port Android Media Converter presets, container/codec choices, batch file processing, trim, metadata, subtitles and progress.
-[TODO] Add thumbnail cache and size estimator.
+[WIP] Port Gallery-DL Codeberg updater, isolated Python runtime, extractor inspection, diagnostics and download execution.
+[WIP] Port Gallery-DL config, cookies, cache, export filters, history and safe [Site]/[Gallery] exports.
+[TODO] Add Gallery-DL multi-URL queue management and detailed preview gallery.
+[TODO] Port thumbnail cache and size estimator.
 [TODO] Port full Android format-selection flow, custom command templates and playlist handling.
 [TODO] Port cookie profiles, YouTube verification recovery and advanced network settings.
-[TODO] Port Gallery-DL engine, extractor settings, gallery history and cookie support.
 [TODO] Port Kirin Search, saved sources and site profiles.
 [TODO] Port batch URL import, video information and comment tools.
 [TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.
 
 ## Runtime and reliability
 [WIP] Discover yt-dlp and FFmpeg from runtime/tools, configured paths or Windows PATH.
-[TODO] Add managed engine installation/update with trusted source and checksum validation.
+[WIP] Isolate Gallery-DL Python packages and Requests in an application-owned virtual environment.
+[TODO] Add managed Python installation/update with trusted source and checksum validation.
 [TODO] Add structured process logs, restart recovery and configurable concurrency.
 [TODO] Add download pause/resume with Windows process-control support.
 [TODO] Add automated tests for queue lifecycle, process cancellation and persistent recovery.

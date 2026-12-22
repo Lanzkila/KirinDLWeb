@@ -87,7 +87,7 @@ class MediaConverterController {
         failed = emptyList()
     }
 
-    fun setOutputDirectory(path: String) {
+    fun updateOutputDirectory(path: String) {
         if (!isRunning) outputDirectory = path
     }
 

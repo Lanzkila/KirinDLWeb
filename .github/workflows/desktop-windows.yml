@@ -43,6 +43,14 @@ jobs:
         with:
           gradle-version: "9.8.1"
 
+      - name: Set up Python for bridge validation
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Validate bundled Gallery-DL bridge syntax
+        run: python -m py_compile desktopApp/src/main/resources/python/gallery_bridge.py desktopApp/src/main/resources/python/gallery_cli.py
+
       - name: Run desktop unit tests
         run: gradle :desktopApp:test --no-daemon --stacktrace
 

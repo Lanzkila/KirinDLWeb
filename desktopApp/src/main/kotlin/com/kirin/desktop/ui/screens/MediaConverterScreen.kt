@@ -261,7 +261,7 @@ fun MediaConverterScreen(controller: MediaConverterController) {
                 )
                 OutlinedTextField(
                     value = controller.outputDirectory,
-                    onValueChange = controller::setOutputDirectory,
+                    onValueChange = controller::updateOutputDirectory,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("Output folder") },
@@ -277,7 +277,7 @@ fun MediaConverterScreen(controller: MediaConverterController) {
                         isAcceptAllFileFilterUsed = false
                     }
                     if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-                        controller.setOutputDirectory(chooser.selectedFile.absolutePath)
+                        controller.updateOutputDirectory(chooser.selectedFile.absolutePath)
                     }
                 }) { Text("Browse output folder") }
 

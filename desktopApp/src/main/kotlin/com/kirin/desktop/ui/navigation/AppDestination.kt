@@ -9,6 +9,7 @@ enum class AppDestination(
     HISTORY("History", "Completed, failed and cancelled downloads."),
     THUMBNAILS("Thumbnails", "Preview and save YouTube video thumbnails."),
     CONVERTER("Media Converter", "Convert local video and audio with FFmpeg."),
+    GALLERY_DL("Gallery-DL", "Download image galleries and media collections."),
     TOOLS("More Tools", "Additional KirinDL tools being ported."),
     SETTINGS("Settings", "Output folder and desktop engine configuration."),
 }
