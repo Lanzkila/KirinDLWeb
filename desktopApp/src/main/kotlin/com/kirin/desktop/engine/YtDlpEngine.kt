@@ -8,12 +8,15 @@ import com.kirin.desktop.data.MediaFormat
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -99,6 +102,62 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             )
         }
         return parseMetadata(output.stdout, validUrl)
+    }
+
+    suspend fun fetchCommentsJson(
+        url: String,
+        maxComments: Int,
+        sortByTop: Boolean,
+    ): String {
+        require(maxComments > 0) { "The comment fetch limit must be greater than zero." }
+        val validUrl = validateMediaUrl(url)
+        val executable = resolveExecutable(
+            store.loadSettings().ytDlpExecutable,
+            listOf("yt-dlp.exe", "yt-dlp"),
+        ) ?: throw IllegalStateException(
+            "yt-dlp was not found. Add yt-dlp.exe to runtime/tools or set its path in Settings.",
+        )
+        val output = runCapture(
+            buildCommentArguments(executable, validUrl, maxComments, sortByTop),
+            timeoutSeconds = COMMENT_FETCH_TIMEOUT_SECONDS,
+            maxStdoutBytes = MAX_COMMENT_JSON_BYTES,
+        )
+        if (output.exitCode != 0) {
+            throw IllegalStateException(
+                output.stderr.ifBlank { "yt-dlp could not retrieve comments for this video." }
+                    .takeLast(2_000),
+            )
+        }
+        return output.stdout
+    }
+
+    internal fun buildCommentArguments(
+        executable: String,
+        url: String,
+        maxComments: Int,
+        sortByTop: Boolean,
+    ): List<String> {
+        require(maxComments > 0) { "The comment fetch limit must be greater than zero." }
+        val validUrl = validateMediaUrl(url)
+        val extractorArguments = "youtube:max_comments=$maxComments,all,all,all" +
+            if (sortByTop) ";comment_sort=top" else ""
+        return listOf(
+            executable,
+            "--ignore-config",
+            "--no-warnings",
+            "--no-progress",
+            "--skip-download",
+            "--write-comments",
+            "--dump-single-json",
+            "--no-playlist",
+            "--extractor-args",
+            extractorArguments,
+            "--retries",
+            "3",
+            "--socket-timeout",
+            "20",
+            validUrl,
+        )
     }
 
     override suspend fun download(
@@ -298,6 +357,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
     private suspend fun runCapture(
         command: List<String>,
         timeoutSeconds: Long,
+        maxStdoutBytes: Int = MAX_METADATA_JSON_BYTES,
     ): ProcessOutput = suspendCancellableCoroutine { continuation ->
         val process = try {
             ProcessBuilder(command).start()
@@ -310,31 +370,67 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         continuation.invokeOnCancellation { destroyProcessTree(process) }
 
         thread(isDaemon = true, name = "kirindl-process-capture") {
+            val stdout = AtomicReference<ByteArray?>()
+            val stderr = AtomicReference<ByteArray?>()
+            val readerFailure = AtomicReference<Exception?>()
+            val stdoutReader = thread(isDaemon = true, name = "kirindl-stdout") {
+                try {
+                    stdout.set(readBounded(process.inputStream, maxStdoutBytes))
+                } catch (error: Exception) {
+                    readerFailure.compareAndSet(null, error)
+                    destroyProcessTree(process)
+                }
+            }
+            val stderrReader = thread(isDaemon = true, name = "kirindl-stderr") {
+                try {
+                    stderr.set(readBounded(process.errorStream, MAX_STDERR_BYTES))
+                } catch (error: Exception) {
+                    readerFailure.compareAndSet(null, error)
+                    destroyProcessTree(process)
+                }
+            }
+
             try {
-                val stdout = ByteArrayOutputStream()
-                val stderr = ByteArrayOutputStream()
-                val stdoutReader = thread(isDaemon = true, name = "kirindl-stdout") {
-                    process.inputStream.use { it.copyTo(stdout) }
-                }
-                val stderrReader = thread(isDaemon = true, name = "kirindl-stderr") {
-                    process.errorStream.use { it.copyTo(stderr) }
-                }
                 if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
                     destroyProcessTree(process)
                     throw IllegalStateException("yt-dlp timed out while reading media information.")
                 }
-                stdoutReader.join(3000)
-                stderrReader.join(3000)
+                stdoutReader.join(READER_JOIN_MILLIS)
+                stderrReader.join(READER_JOIN_MILLIS)
+                if (stdoutReader.isAlive || stderrReader.isAlive) {
+                    destroyProcessTree(process)
+                    throw IOException("yt-dlp output streams did not close cleanly.")
+                }
+                readerFailure.get()?.let { failure ->
+                    throw IOException(failure.message ?: "Could not read yt-dlp output.", failure)
+                }
                 val result = ProcessOutput(
                     process.exitValue(),
-                    stdout.toString(StandardCharsets.UTF_8),
-                    stderr.toString(StandardCharsets.UTF_8).trim(),
+                    String(stdout.get() ?: ByteArray(0), StandardCharsets.UTF_8),
+                    String(stderr.get() ?: ByteArray(0), StandardCharsets.UTF_8).trim(),
                 )
                 if (continuation.isActive) continuation.resume(result)
             } catch (error: Exception) {
+                if (process.isAlive) destroyProcessTree(process)
                 if (continuation.isActive) continuation.resumeWithException(error)
             }
         }
+    }
+
+    private fun readBounded(input: InputStream, maximumBytes: Int): ByteArray {
+        val output = ByteArrayOutputStream(minOf(maximumBytes, 64 * 1024))
+        input.use { stream ->
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                if (output.size().toLong() + count > maximumBytes.toLong()) {
+                    throw IOException("yt-dlp JSON output exceeded the safe size limit.")
+                }
+                output.write(buffer, 0, count)
+            }
+        }
+        return output.toByteArray()
     }
 
     private suspend fun runStreaming(
@@ -418,6 +514,11 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         const val MAX_DESCRIPTION_LENGTH = 100_000
         const val MAX_TAG_COUNT = 200
         const val MAX_TAG_LENGTH = 300
+        const val MAX_METADATA_JSON_BYTES = 16 * 1024 * 1024
+        const val MAX_COMMENT_JSON_BYTES = 64 * 1024 * 1024
+        const val MAX_STDERR_BYTES = 1024 * 1024
+        const val COMMENT_FETCH_TIMEOUT_SECONDS = 240L
+        const val READER_JOIN_MILLIS = 5_000L
     }
 
     private data class ProcessOutput(val exitCode: Int, val stdout: String, val stderr: String)
