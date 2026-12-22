@@ -143,6 +143,11 @@ fun CommentDownloadScreen(controller: CommentDownloadController) {
                 )
             }
         }
+        Text(
+            "All comments are subject to a 64 MiB response limit and a four-minute timeout.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         controller.statusMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }

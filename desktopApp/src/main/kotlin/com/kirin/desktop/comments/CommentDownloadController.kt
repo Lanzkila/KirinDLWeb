@@ -51,9 +51,13 @@ class CommentDownloadController(
 
     fun loadSavedSets() {
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { store.loadAll() } }
-                .onSuccess { savedSets = it }
-                .onFailure { errorMessage = it.message ?: "Could not load saved comment sets." }
+            try {
+                savedSets = withContext(Dispatchers.IO) { store.loadAll() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "Could not load saved comment sets."
+            }
         }
     }
 
@@ -121,6 +125,8 @@ class CommentDownloadController(
                         currentSet = saved
                         refreshSavedSets()
                         statusMessage = "Fetched " + saved.commentCount + " comment(s) and saved the set."
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (storageError: Exception) {
                         errorMessage = "Comments were fetched but could not be saved: " +
                             (storageError.message ?: "storage error") +
@@ -163,30 +169,32 @@ class CommentDownloadController(
 
     fun deleteSaved(id: String) {
         scope.launch {
-            runCatching {
+            try {
                 withContext(Dispatchers.IO) { store.delete(id) }
                 refreshSavedSets()
-            }.onSuccess {
                 if (selectedSavedSet?.id == id) selectedSavedSet = null
                 statusMessage = "Saved comment set deleted."
                 errorMessage = null
-            }.onFailure {
-                errorMessage = it.message ?: "Could not delete saved comment set."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "Could not delete saved comment set."
             }
         }
     }
 
     fun clearSaved() {
         scope.launch {
-            runCatching {
+            try {
                 withContext(Dispatchers.IO) { store.clear() }
                 refreshSavedSets()
-            }.onSuccess {
                 selectedSavedSet = null
                 statusMessage = "Saved comment history cleared."
                 errorMessage = null
-            }.onFailure {
-                errorMessage = it.message ?: "Could not clear saved comment history."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "Could not clear saved comment history."
             }
         }
     }

@@ -9,7 +9,7 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 - Search results can be queued as video or audio without changing the normal downloader execution and format selection logic. Direct video URLs are handed back to Home for normal format inspection.
 - Batch URL Import extracts unique HTTP(S) links from pasted text, previews the detected links and queues them as video or audio.
 - Video Information fetches YouTube metadata, automatically saves local snapshots, supports review/deletion and exports TXT or JSON.
-- Comment Download retrieves YouTube comments and replies through yt-dlp, automatically stores non-empty sets, supports top/newest retrieval, reply-only filtering, pagination, and TXT/CSV/JSON export.
+- Comment Download retrieves YouTube comments and replies through yt-dlp, automatically stores non-empty sets, supports top/newest retrieval, reply-only filtering, pagination, and TXT/CSV/JSON export. Retrieval is bounded by a 64 MiB JSON response and a four-minute timeout.
 - yt-dlp URL inspection, media metadata and available-format parsing.
 - Video/audio download queue with progress, cancellation, retry and persistent history.
 - Thumbnail preview and export as JPG, PNG or WebP.
