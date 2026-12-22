@@ -71,7 +71,7 @@ fun DownloadItemCard(
 
             if (item.status == DownloadStatus.DOWNLOADING || item.status == DownloadStatus.QUEUED) {
                 LinearProgressIndicator(
-                    progress = { (item.progress / 100f).coerceIn(0f, 1f) },
+                    progress = (item.progress / 100f).coerceIn(0f, 1f),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
