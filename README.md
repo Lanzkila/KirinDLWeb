@@ -7,7 +7,7 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 - Material 3 desktop shell: Home, Downloads, History, Kirin Search, Global Feed, Cookie Profiles, Batch URL Import, Video Information, Comment Download, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
 - Kirin Search discovery for YouTube and Bilibili, including Video / Original audio filters, relevance / latest / views sorting, paginated results, recent searches and favourites.
 - Global Feed saves and browses YouTube channels/playlists, YT Music collections, Bilibili spaces/collections and gallery sources. It includes pin/order controls, a 30-minute fresh cache and seven-day stale-cache recovery.
-- Cookie Profiles imports and validates Netscape jars, stores each profile separately, supports activation/rename/export/delete, and injects the active jar into yt-dlp metadata, search, comments and collection requests.
+- Cookie Profiles imports and validates Netscape jars, stores each profile separately, supports activation/rename/export/delete, and injects the active jar into yt-dlp metadata, search, comments and collection requests. Cookie values are not encrypted; the files are stored as plaintext under the current Windows user profile.
 - Search results can be queued as video or audio without changing the normal downloader execution and format selection logic. Direct video URLs are handed back to Home for normal format inspection.
 - Batch URL Import extracts unique HTTP(S) links from pasted text, previews the detected links and queues them as video or audio.
 - Video Information fetches YouTube metadata, automatically saves local snapshots, supports review/deletion and exports TXT or JSON.

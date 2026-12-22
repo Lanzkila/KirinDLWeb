@@ -61,7 +61,7 @@ object NetscapeCookieParser {
             require(validDomain(domain)) { "Invalid cookie domain at line $lineNumber." }
             val includeSubdomains = parseFlag(fields[1], lineNumber, "include-subdomains")
             val path = fields[2]
-            require(path.startsWith("/") && path.none(Char::isISOControl)) {
+            require(path.startsWith("/") && path.none { it.code < 0x20 || it.code == 0x7f }) {
                 "Invalid cookie path at line $lineNumber."
             }
             val secure = parseFlag(fields[3], lineNumber, "secure")
@@ -70,7 +70,7 @@ object NetscapeCookieParser {
             val name = fields[5]
             val value = fields[6]
             require(name.isNotBlank() && name.length <= MAX_NAME_LENGTH &&
-                name.none { it.isWhitespace() || it.isISOControl() }
+                name.none { it.isWhitespace() || it.code < 0x20 || it.code == 0x7f }
             ) { "Invalid cookie name at line $lineNumber." }
             require(value.length <= MAX_VALUE_LENGTH && value.none { it == '\t' || it == '\r' || it == '\n' }) {
                 "Invalid cookie value at line $lineNumber."
@@ -127,7 +127,7 @@ object NetscapeCookieParser {
         if (value.isBlank() || value.length > 255) return false
         val host = value.removePrefix(".")
         if (host.isBlank() || host.startsWith(".") || host.endsWith(".")) return false
-        if (host.any { it.isWhitespace() || it.isISOControl() || it == '/' || it == '\\' }) return false
+        if (host.any { it.isWhitespace() || it.code < 0x20 || it.code == 0x7f || it == '/' || it == '\\' }) return false
         val ascii = runCatching { IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES) }.getOrNull() ?: return false
         return ascii.length <= 253 && ascii.split('.').all { label ->
             label.isNotBlank() && label.length <= 63 &&

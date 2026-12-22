@@ -19,6 +19,7 @@ class NetscapeCookieParserTest {
         assertEquals(0, result.expiredCookieCount)
         assertTrue(result.cookies.last().httpOnly)
         assertTrue(result.normalizedContent.startsWith("# Netscape HTTP Cookie File"))
+        assertEquals(1, result.normalizedContent.lineSequence().count { it == "# Netscape HTTP Cookie File" })
     }
 
     @Test

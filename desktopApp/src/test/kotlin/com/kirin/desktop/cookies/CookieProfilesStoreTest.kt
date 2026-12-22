@@ -19,6 +19,9 @@ class CookieProfilesStoreTest {
         assertEquals(profile.id, store.getActiveProfile()?.id)
         assertTrue(store.getActiveCookieFile()?.let { Files.isRegularFile(it) } == true)
         assertEquals(1, store.loadProfiles().single().cookieCount)
+        val profileIndex = directory.resolve("cookie-profiles/profiles.json")
+        assertTrue(Files.readString(profileIndex).contains(profile.id))
+        assertTrue(!Files.readString(profileIndex).contains("session-value"))
 
         store.renameProfile(profile.id, "Personal")
         assertEquals("Personal", store.loadProfiles().single().name)
