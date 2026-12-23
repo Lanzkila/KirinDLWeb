@@ -102,7 +102,7 @@ class DesktopAppController {
         settings = transform(settings)
     }
 
-    fun setSelectedKind(kind: MediaKind) {
+    fun changeSelectedKind(kind: MediaKind) {
         if (selectedKind == kind) return
         val profile = DownloadProfiles.resolve(settings.selectedDownloadProfileId, kind, settings.customDownloadProfiles)
         val updated = settings.copy(

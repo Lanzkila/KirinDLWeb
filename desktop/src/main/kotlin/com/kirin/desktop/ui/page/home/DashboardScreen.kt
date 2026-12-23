@@ -89,11 +89,11 @@ fun DashboardScreen(controller: DesktopAppController, downloads: List<DownloadIt
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = { controller.setSelectedKind(MediaKind.VIDEO) },
+                        onClick = { controller.changeSelectedKind(MediaKind.VIDEO) },
                         colors = kindButtonColors(controller.selectedKind == MediaKind.VIDEO),
                     ) { Text("Video") }
                     Button(
-                        onClick = { controller.setSelectedKind(MediaKind.AUDIO) },
+                        onClick = { controller.changeSelectedKind(MediaKind.AUDIO) },
                         colors = kindButtonColors(controller.selectedKind == MediaKind.AUDIO),
                     ) { Text("Audio") }
                 }

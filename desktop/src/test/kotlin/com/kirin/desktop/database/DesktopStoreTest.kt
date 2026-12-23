@@ -59,4 +59,49 @@ class DesktopStoreTest {
             directory.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun customProfilesAndDownloadSnapshotsSurviveRestart() {
+        val directory = Files.createTempDirectory("kirindl-profile-store")
+        try {
+            val sourceProfile = DownloadProfiles.resolve(
+                DownloadProfiles.AUDIO_HQ,
+                MediaKind.AUDIO,
+            )
+            val customProfiles = DownloadProfiles.saveToCustomSlot(
+                DownloadProfiles.CUSTOM_2,
+                sourceProfile,
+                emptyMap(),
+            )
+            val customSnapshot = customProfiles.getValue(DownloadProfiles.CUSTOM_2)
+            val settings = DesktopSettings(
+                outputDirectory = directory.resolve("downloads").toString(),
+                selectedDownloadProfileId = DownloadProfiles.CUSTOM_2,
+                selectedMediaKind = MediaKind.AUDIO,
+                customDownloadProfiles = customProfiles,
+            )
+            val queued = DownloadItem(
+                id = "profile-snapshot",
+                url = "https://example.com/audio",
+                title = "Profile snapshot",
+                kind = MediaKind.AUDIO,
+                profileId = DownloadProfiles.CUSTOM_2,
+                profilePreset = customSnapshot,
+                status = DownloadStatus.PAUSED,
+            )
+
+            val store = DesktopStore(directory)
+            store.saveSettings(settings)
+            store.saveHistory(listOf(queued))
+
+            val restoredStore = DesktopStore(directory)
+            assertEquals(settings, restoredStore.loadSettings())
+            val restoredTask = restoredStore.loadHistory().single()
+            assertEquals(DownloadProfiles.CUSTOM_2, restoredTask.profileId)
+            assertEquals(customSnapshot, restoredTask.profilePreset)
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
 }

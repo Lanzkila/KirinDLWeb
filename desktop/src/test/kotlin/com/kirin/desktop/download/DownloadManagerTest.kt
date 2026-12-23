@@ -195,6 +195,7 @@ class DownloadManagerTest {
             originalPreset,
             emptyMap(),
         )
+        val originalSnapshot = originalCustomProfiles.getValue(DownloadProfiles.CUSTOM_1)
         store.saveSettings(
             DesktopSettings(
                 selectedDownloadProfileId = DownloadProfiles.CUSTOM_1,
@@ -217,7 +218,7 @@ class DownloadManagerTest {
                 }.first { it.id == taskId }
             }
             assertEquals(DownloadProfiles.CUSTOM_1, failed.profileId)
-            assertEquals(originalPreset, failed.profilePreset)
+            assertEquals(originalSnapshot, failed.profilePreset)
 
             val replacementPreset = DownloadProfiles.resolve(DownloadProfiles.AUDIO_DATA_SAVER, MediaKind.AUDIO)
             val replacementProfiles = DownloadProfiles.saveToCustomSlot(
@@ -235,7 +236,7 @@ class DownloadManagerTest {
                 }.first { it.id == retryId }
             }
             assertEquals(DownloadProfiles.CUSTOM_1, completed.profileId)
-            assertEquals(originalPreset, completed.profilePreset)
+            assertEquals(originalSnapshot, completed.profilePreset)
         } finally {
             manager.close()
             directory.toFile().deleteRecursively()
