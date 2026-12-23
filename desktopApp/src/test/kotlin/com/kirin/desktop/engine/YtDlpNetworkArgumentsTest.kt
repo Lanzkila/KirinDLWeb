@@ -11,18 +11,25 @@ class YtDlpNetworkArgumentsTest {
     private val command = listOf("yt-dlp.exe", "--no-playlist", "https://example.com/video")
 
     @Test
-    fun defaultsLeaveCommandUnchanged() {
-        assertEquals(command, YtDlpNetworkArguments.applyGeneral(command, DesktopSettings()))
-        assertEquals(command, YtDlpNetworkArguments.applyDownload(command, DesktopSettings(), null))
+    fun defaultGeneralOptionsLeaveCommandUnchangedAndDownloadUsesEightFragments() {
+        val settings = DesktopSettings()
+        assertEquals(command, YtDlpNetworkArguments.applyGeneral(command, settings))
+
+        val download = YtDlpNetworkArguments.applyDownload(command, settings, null)
+        assertTrue(download.containsAll(listOf("--concurrent-fragments", "8")))
+        assertTrue(download.indexOf("--concurrent-fragments") < download.indexOf("https://example.com/video"))
     }
 
     @Test
     fun generalOptionsGoBeforeUrl() {
-        val result = YtDlpNetworkArguments.applyGeneral(command,
-            DesktopSettings(forceIpv4 = true, disableCertificateCheck = true))
+        val result = YtDlpNetworkArguments.applyGeneral(
+            command,
+            DesktopSettings(forceIpv4 = true, disableCertificateCheck = true),
+        )
         val urlIndex = result.indexOf("https://example.com/video")
         assertTrue(result.indexOf("-4") in 0 until urlIndex)
-        assertTrue(result.indexOf("--no-check-certificate") in 0 until urlIndex)
+        assertTrue(result.indexOf("--no-check-certificates") in 0 until urlIndex)
+        assertFalse(result.contains("--no-check-certificate"))
     }
 
     @Test
@@ -35,8 +42,13 @@ class YtDlpNetworkArgumentsTest {
 
     @Test
     fun downloadSpeedFragmentsAndAria2UseSeparateArguments() {
-        val settings = DesktopSettings(rateLimitEnabled = true, maxDownloadRateKbps = 512,
-            concurrentFragments = 12, aria2Enabled = true, aria2Connections = 8)
+        val settings = DesktopSettings(
+            rateLimitEnabled = true,
+            maxDownloadRateKbps = 512,
+            concurrentFragments = 12,
+            aria2Enabled = true,
+            aria2Connections = 8,
+        )
         val result = YtDlpNetworkArguments.applyDownload(command, settings, "C:/Kirin Tools/aria2c.exe")
         assertTrue(result.containsAll(listOf("--limit-rate", "512K")))
         assertTrue(result.containsAll(listOf("--concurrent-fragments", "12")))

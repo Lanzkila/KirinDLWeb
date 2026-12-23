@@ -9,8 +9,8 @@ internal object YtDlpNetworkArguments {
     fun applyGeneral(command: List<String>, settings: DesktopSettings): List<String> {
         val args = command.toMutableList()
         if (settings.forceIpv4 && !hasAny(args, ipOptions)) insertBeforeUrl(args, listOf("-4"))
-        if (settings.disableCertificateCheck && !hasOption(args, "--no-check-certificate")) {
-            insertBeforeUrl(args, listOf("--no-check-certificate"))
+        if (settings.disableCertificateCheck && !hasOption(args, "--no-check-certificates")) {
+            insertBeforeUrl(args, listOf("--no-check-certificates"))
         }
         return args
     }
