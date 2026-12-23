@@ -29,7 +29,32 @@ object DownloadProfiles {
     const val AUDIO_DATA_SAVER = "AUDIO_DATA_SAVER"
     const val AUDIO_LOSSLESS = "AUDIO_LOSSLESS"
 
+    const val CUSTOM_1 = "CUSTOM_1"
+    const val CUSTOM_2 = "CUSTOM_2"
+    const val CUSTOM_3 = "CUSTOM_3"
+    val customSlotIds = listOf(CUSTOM_1, CUSTOM_2, CUSTOM_3)
+
     private val builtIns = listOf(
+        DownloadProfilePreset(
+            id = MANUAL,
+            name = "Manual / current",
+            description = "Keep the current manual format and legacy output settings.",
+            kind = MediaKind.VIDEO,
+            formatSelector = "bv*+ba/best",
+            outputContainer = "mp4",
+            embedMetadata = false,
+            embedChapters = false,
+        ),
+        DownloadProfilePreset(
+            id = MANUAL,
+            name = "Manual / current",
+            description = "Keep the current audio format setting without a profile conversion.",
+            kind = MediaKind.AUDIO,
+            formatSelector = "ba/b",
+            embedMetadata = false,
+            embedThumbnail = false,
+            embedChapters = false,
+        ),
         DownloadProfilePreset(
             id = VIDEO_BEST,
             name = "Video Best",
@@ -103,21 +128,41 @@ object DownloadProfiles {
         ),
     )
 
-    fun forKind(kind: MediaKind): List<DownloadProfilePreset> =
-        builtIns.filter { it.kind == kind }
-
-    fun defaultFor(kind: MediaKind): DownloadProfilePreset = when (kind) {
-        MediaKind.VIDEO -> builtIns.first { it.id == VIDEO_BEST }
-        MediaKind.AUDIO -> builtIns.first { it.id == AUDIO_ORIGINAL }
+    fun forKind(
+        kind: MediaKind,
+        customProfiles: Map<String, DownloadProfilePreset> = emptyMap(),
+    ): List<DownloadProfilePreset> = buildList {
+        addAll(builtIns.filter { it.kind == kind })
+        customSlotIds.mapNotNull { customProfiles[it] }
+            .filter { it.kind == kind }
+            .forEach(::add)
     }
+
+    fun defaultFor(kind: MediaKind): DownloadProfilePreset =
+        builtIns.first { it.id == MANUAL && it.kind == kind }
 
     fun resolve(
         profileId: String?,
         kind: MediaKind,
-    ): DownloadProfilePreset = builtIns.firstOrNull {
-        it.id == profileId && it.kind == kind
-    } ?: defaultFor(kind)
+        customProfiles: Map<String, DownloadProfilePreset> = emptyMap(),
+    ): DownloadProfilePreset {
+        val custom = profileId?.let(customProfiles::get)
+        if (custom != null && custom.id in customSlotIds && custom.kind == kind) return custom
+        return builtIns.firstOrNull { it.id == profileId && it.kind == kind } ?: defaultFor(kind)
+    }
 
-    fun label(profileId: String?, kind: MediaKind): String =
-        resolve(profileId, kind).name
+    fun saveToCustomSlot(
+        slotId: String,
+        source: DownloadProfilePreset,
+        customProfiles: Map<String, DownloadProfilePreset>,
+    ): Map<String, DownloadProfilePreset> {
+        require(slotId in customSlotIds) { "Choose one of the three custom profile slots." }
+        val slotNumber = customSlotIds.indexOf(slotId) + 1
+        val saved = source.copy(
+            id = slotId,
+            name = "Custom Slot " + slotNumber,
+            description = "Saved copy of " + source.name + ".",
+        )
+        return customProfiles + (slotId to saved)
+    }
 }
