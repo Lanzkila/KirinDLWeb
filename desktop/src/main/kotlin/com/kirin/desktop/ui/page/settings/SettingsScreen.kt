@@ -258,27 +258,27 @@ fun SettingsScreen(controller: DesktopAppController) {
                     "Download subtitles",
                     "Include sidecar subtitles with normal video downloads.",
                     controller.settings.downloadSubtitles,
-                    { enabled -> controller.updateSettings { it.copy(downloadSubtitles = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(downloadSubtitles = enabled) } },
                 )
                 NetworkSettingRow(
                     "Manual / original subtitles",
                     "Download subtitle tracks supplied by the source.",
                     controller.settings.manualSubtitles,
-                    { enabled -> controller.updateSettings { it.copy(manualSubtitles = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(manualSubtitles = enabled) } },
                     enabled = controller.settings.downloadSubtitles,
                 )
                 NetworkSettingRow(
                     "Automatic subtitles",
                     "Include generated captions when available.",
                     controller.settings.automaticSubtitles,
-                    { enabled -> controller.updateSettings { it.copy(automaticSubtitles = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(automaticSubtitles = enabled) } },
                     enabled = controller.settings.downloadSubtitles,
                 )
                 NetworkSettingRow(
                     "Allow translated YouTube subtitles",
                     "By default KirinDL skips translated caption variants.",
                     controller.settings.autoTranslatedSubtitles,
-                    { enabled -> controller.updateSettings { it.copy(autoTranslatedSubtitles = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(autoTranslatedSubtitles = enabled) } },
                     enabled = controller.settings.downloadSubtitles && controller.settings.automaticSubtitles,
                 )
                 OutlinedTextField(
@@ -301,7 +301,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                     "Embed subtitles in video",
                     "Requires FFmpeg and a video download. Embedding may remux the output to MKV.",
                     controller.settings.embedSubtitles,
-                    { enabled -> controller.updateSettings { it.copy(embedSubtitles = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(embedSubtitles = enabled) } },
                     enabled = controller.settings.downloadSubtitles &&
                         controller.settings.selectedMediaKind == com.kirin.desktop.data.MediaKind.VIDEO,
                 )
@@ -309,7 +309,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                     "Keep subtitle files after embedding",
                     "Write the selected subtitle tracks alongside the video as well.",
                     controller.settings.keepSubtitleFiles,
-                    { enabled -> controller.updateSettings { it.copy(keepSubtitleFiles = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(keepSubtitleFiles = enabled) } },
                     enabled = controller.settings.downloadSubtitles && controller.settings.embedSubtitles,
                 )
                 androidx.compose.material3.HorizontalDivider()
@@ -318,43 +318,43 @@ fun SettingsScreen(controller: DesktopAppController) {
                     "Embed metadata",
                     "Write media metadata into the output when FFmpeg is available.",
                     controller.settings.embedMetadataOverride ?: true,
-                    { enabled -> controller.updateSettings { it.copy(embedMetadataOverride = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(embedMetadataOverride = enabled) } },
                 )
                 NetworkSettingRow(
                     "Embed thumbnail",
                     "Attach the cover image to supported output containers.",
                     controller.settings.embedThumbnailOverride ?: false,
-                    { enabled -> controller.updateSettings { it.copy(embedThumbnailOverride = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(embedThumbnailOverride = enabled) } },
                 )
                 NetworkSettingRow(
                     "Embed chapters",
                     "Write chapter markers into supported video containers.",
                     controller.settings.embedChaptersOverride ?: true,
-                    { enabled -> controller.updateSettings { it.copy(embedChaptersOverride = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(embedChaptersOverride = enabled) } },
                 )
                 NetworkSettingRow(
                     "Save thumbnail image",
                     "Save the source thumbnail beside the downloaded media as PNG.",
                     controller.settings.saveThumbnails,
-                    { enabled -> controller.updateSettings { it.copy(saveThumbnails = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(saveThumbnails = enabled) } },
                 )
                 NetworkSettingRow(
                     "Merge multiple audio streams",
                     "Preserve selected multi-audio tracks during muxing.",
                     controller.settings.mergeAudioStreams,
-                    { enabled -> controller.updateSettings { it.copy(mergeAudioStreams = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(mergeAudioStreams = enabled) } },
                 )
                 NetworkSettingRow(
                     "Remux output to MKV",
                     "Use MKV for the final container. Requires FFmpeg.",
                     controller.settings.mergeToMkv,
-                    { enabled -> controller.updateSettings { it.copy(mergeToMkv = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(mergeToMkv = enabled) } },
                 )
                 NetworkSettingRow(
                     "Split download by chapters",
                     "Create a separate output file for each embedded chapter. Requires FFmpeg.",
                     controller.settings.splitByChapter,
-                    { enabled -> controller.updateSettings { it.copy(splitByChapter = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(splitByChapter = enabled) } },
                 )
                 OutlinedTextField(
                     value = controller.settings.customVideoTitle,
@@ -369,7 +369,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                     "Remove SponsorBlock segments",
                     "Skip supported sponsor and filler segments during processing.",
                     controller.settings.sponsorBlockEnabled,
-                    { enabled -> controller.updateSettings { it.copy(sponsorBlockEnabled = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(sponsorBlockEnabled = enabled) } },
                 )
                 OutlinedTextField(
                     value = controller.settings.sponsorBlockCategories,
@@ -383,13 +383,13 @@ fun SettingsScreen(controller: DesktopAppController) {
                     "Use download archive",
                     "Skip media already recorded in KirinDL's local download archive.",
                     controller.settings.downloadArchiveEnabled,
-                    { enabled -> controller.updateSettings { it.copy(downloadArchiveEnabled = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(downloadArchiveEnabled = enabled) } },
                 )
                 NetworkSettingRow(
                     "Restrict output filenames",
                     "Use yt-dlp's portable filename mode for downloaded files.",
                     controller.settings.restrictFilenames,
-                    { enabled -> controller.updateSettings { it.copy(restrictFilenames = enabled) } },
+                    onCheckedChange = { enabled -> controller.updateSettings { it.copy(restrictFilenames = enabled) } },
                 )
             }
         }
@@ -403,8 +403,8 @@ private fun NetworkSettingRow(
     title: String,
     description: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
