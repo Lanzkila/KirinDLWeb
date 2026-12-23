@@ -70,6 +70,7 @@ fun Sidebar(
         AppDestination.NETWORK_SETTINGS,
         AppDestination.INTERACTION_SETTINGS,
         AppDestination.APPEARANCE,
+        AppDestination.DARK_THEME,
         AppDestination.LANGUAGE,
         AppDestination.SECURITY,
         AppDestination.TROUBLESHOOTING,
@@ -359,6 +360,7 @@ private fun AppDestination.icon(): ImageVector = when (this) {
     AppDestination.NETWORK_SETTINGS -> Icons.Outlined.VpnKey
     AppDestination.INTERACTION_SETTINGS -> Icons.Outlined.Palette
     AppDestination.APPEARANCE -> Icons.Outlined.Palette
+    AppDestination.DARK_THEME -> Icons.Outlined.Palette
     AppDestination.LANGUAGE -> Icons.Outlined.Language
     AppDestination.SECURITY -> Icons.Outlined.Lock
     AppDestination.TROUBLESHOOTING -> Icons.Outlined.Build

@@ -30,6 +30,7 @@ class DesktopSettingsPagesTest {
 
         val legacySettings = json.decodeFromString<DesktopSettings>("{}")
         assertTrue(legacySettings.rememberPreviousMediaKind)
+        assertFalse(legacySettings.highContrastEnabled)
 
         val noDefault = legacySettings.copy(rememberPreviousMediaKind = false)
         val restored = json.decodeFromString<DesktopSettings>(json.encodeToString(noDefault))

@@ -33,6 +33,7 @@ fun KirinTheme(settings: DesktopSettings = DesktopSettings(), content: @Composab
     val surfaceVariant = if (dark) blend(body, Color.White, 0.12f) else blend(body, Color.Black, 0.035f)
     val accentContainer = if (dark) blend(body, accent, 0.34f) else blend(body, accent, 0.15f)
     val onAccentContainer = DesktopKirinPalette.readableOnColor(accentContainer)
+    val highContrast = settings.highContrastEnabled
     val scheme = if (dark) {
         darkColorScheme(
             primary = accent,
@@ -44,12 +45,12 @@ fun KirinTheme(settings: DesktopSettings = DesktopSettings(), content: @Composab
             secondaryContainer = accentContainer,
             onSecondaryContainer = onAccentContainer,
             background = body,
-            onBackground = Color(0xFFE6E9F5),
+            onBackground = if (highContrast) Color.White else Color(0xFFE6E9F5),
             surface = surface,
-            onSurface = Color(0xFFE6E9F5),
+            onSurface = if (highContrast) Color.White else Color(0xFFE6E9F5),
             surfaceVariant = surfaceVariant,
-            onSurfaceVariant = Color(0xFFB8C1D8),
-            outline = blend(surfaceVariant, Color.White, 0.22f),
+            onSurfaceVariant = if (highContrast) Color(0xFFF4F5FA) else Color(0xFFB8C1D8),
+            outline = if (highContrast) Color(0xFFE8EAF2) else blend(surfaceVariant, Color.White, 0.22f),
         )
     } else {
         lightColorScheme(
@@ -62,12 +63,12 @@ fun KirinTheme(settings: DesktopSettings = DesktopSettings(), content: @Composab
             secondaryContainer = accentContainer,
             onSecondaryContainer = onAccentContainer,
             background = body,
-            onBackground = Color(0xFF191B22),
+            onBackground = if (highContrast) Color.Black else Color(0xFF191B22),
             surface = surface,
-            onSurface = Color(0xFF191B22),
+            onSurface = if (highContrast) Color.Black else Color(0xFF191B22),
             surfaceVariant = surfaceVariant,
-            onSurfaceVariant = Color(0xFF444752),
-            outline = blend(surfaceVariant, Color.Black, 0.26f),
+            onSurfaceVariant = if (highContrast) Color(0xFF17191F) else Color(0xFF444752),
+            outline = if (highContrast) Color(0xFF373A43) else blend(surfaceVariant, Color.Black, 0.26f),
         )
     }
     MaterialTheme(colorScheme = scheme, content = content)

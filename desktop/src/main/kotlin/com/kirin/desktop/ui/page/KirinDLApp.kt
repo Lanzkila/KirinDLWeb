@@ -59,6 +59,7 @@ import com.kirin.desktop.ui.page.tools.mangaconverter.MangaConverterController
 import com.kirin.desktop.ui.page.tools.mangaconverter.MangaConverterScreen
 import com.kirin.desktop.ui.screens.AboutScreen
 import com.kirin.desktop.ui.screens.AppearanceScreen
+import com.kirin.desktop.ui.screens.DarkThemeScreen
 import com.kirin.desktop.ui.screens.BatchUrlImportScreen
 import com.kirin.desktop.ui.screens.CommentDownloadScreen
 import com.kirin.desktop.ui.screens.CookieProfilesScreen
@@ -271,9 +272,12 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                                     selectedDestination = AppDestination.COOKIE_PROFILES
                                 }
                                 AppDestination.INTERACTION_SETTINGS -> InteractionSettingsScreen(controller)
-                                AppDestination.APPEARANCE -> AppearanceScreen(controller) {
-                                    selectedDestination = AppDestination.LANGUAGE
-                                }
+                                AppDestination.APPEARANCE -> AppearanceScreen(
+                                    controller = controller,
+                                    onNavigateToLanguage = { selectedDestination = AppDestination.LANGUAGE },
+                                    onNavigateToDarkTheme = { selectedDestination = AppDestination.DARK_THEME },
+                                )
+                                AppDestination.DARK_THEME -> DarkThemeScreen(controller)
                                 AppDestination.LANGUAGE -> LanguageScreen(controller)
                                 AppDestination.SECURITY -> SecurityScreen(securityController)
                                 AppDestination.TROUBLESHOOTING -> TroubleshootingScreen(controller, securityController)

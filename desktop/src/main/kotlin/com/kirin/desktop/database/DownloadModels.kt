@@ -170,4 +170,5 @@ data class DesktopSettings(
     val favoriteAccentPreset: DesktopAccentPreset = DesktopAccentPreset.FOLLOW_THEME,
     val localeTag: String = "",
     val rememberPreviousMediaKind: Boolean = true,
+    val highContrastEnabled: Boolean = false,
 )

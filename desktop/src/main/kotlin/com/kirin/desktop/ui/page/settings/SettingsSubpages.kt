@@ -63,7 +63,8 @@ import java.net.URI
 fun AppearanceScreen(
     controller: DesktopAppController,
     onNavigateToLanguage: () -> Unit = {},
-) {
+    onNavigateToDarkTheme: () -> Unit = {},
+)
     val settings = controller.settings
     val darkPreview = when (settings.themeMode) {
         DesktopThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
@@ -92,33 +93,16 @@ fun AppearanceScreen(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    "Dark theme",
-                    modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 2.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    "Choose how KirinDL follows the Windows appearance setting.",
-                    modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                DesktopThemeMode.entries.forEach { mode ->
-                    ChoiceRow(
-                        title = when (mode) {
-                            DesktopThemeMode.SYSTEM -> "Follow system"
-                            DesktopThemeMode.LIGHT -> "Off • Light theme"
-                            DesktopThemeMode.DARK -> "On • Dark theme"
-                        },
-                        selected = settings.themeMode == mode,
-                        onClick = { controller.updateSettings { it.copy(themeMode = mode) } },
-                    )
-                }
-            }
+            AppearancePreferenceRow(
+                title = "Dark theme",
+                description = when (settings.themeMode) {
+                    DesktopThemeMode.SYSTEM -> "Follow system"
+                    DesktopThemeMode.LIGHT -> "Off • Light theme"
+                    DesktopThemeMode.DARK -> "On • Dark theme"
+                },
+                icon = androidx.compose.material.icons.Icons.Outlined.Palette,
+                onClick = onNavigateToDarkTheme,
+            )
         }
 
         Card(
@@ -642,6 +626,90 @@ private fun DesktopColorPreviewBox(
             color = DesktopKirinPalette.readableOnColor(color),
             style = MaterialTheme.typography.labelMedium,
         )
+    }
+}
+
+
+@Composable
+fun DarkThemeScreen(controller: DesktopAppController) {
+    val settings = controller.settings
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Dark theme", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Choose when KirinDL uses its dark color scheme. Follow system reads the current Windows appearance setting.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                ChoiceRow(
+                    title = "Follow system",
+                    selected = settings.themeMode == DesktopThemeMode.SYSTEM,
+                    onClick = { controller.updateSettings { it.copy(themeMode = DesktopThemeMode.SYSTEM) } },
+                )
+                ChoiceRow(
+                    title = "On",
+                    selected = settings.themeMode == DesktopThemeMode.DARK,
+                    onClick = { controller.updateSettings { it.copy(themeMode = DesktopThemeMode.DARK) } },
+                )
+                ChoiceRow(
+                    title = "Off",
+                    selected = settings.themeMode == DesktopThemeMode.LIGHT,
+                    onClick = { controller.updateSettings { it.copy(themeMode = DesktopThemeMode.LIGHT) } },
+                )
+            }
+        }
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("High contrast", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Increase text and outline contrast throughout the Desktop app.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = settings.highContrastEnabled,
+                    onCheckedChange = { enabled ->
+                        controller.updateSettings { it.copy(highContrastEnabled = enabled) }
+                    },
+                )
+            }
+        }
+        Text(
+            "Gradient Dark is not available in the Windows build.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = controller::saveSettings) { Text("Save dark theme") }
+            TextButton(onClick = {
+                controller.updateSettings {
+                    it.copy(themeMode = DesktopThemeMode.DARK, highContrastEnabled = false)
+                }
+                controller.saveSettings()
+            }) { Text("Reset") }
+        }
+        controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        controller.actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
     }
 }
 
