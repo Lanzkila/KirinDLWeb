@@ -5,8 +5,8 @@
 [DONE] Keep Android source and Android release workflows isolated in Lanzkila/KirinDL.
 
 ## Repository structure
-[DONE] Rename the Gradle application module and source folder from `desktopApp/` to `desktop/`.
-[DONE] Remove unused placeholder-only config, engine, packaging and root tests folders; retain active runtime/tools and assets/icons locations.
+[WIP] Rename the Gradle application module and source folder from `desktopApp/` to `desktop/`; validate Windows CI after the move.
+[WIP] Remove unused placeholder-only config, engine, packaging and root tests folders; verify all active paths and Windows CI.
 
 ## Desktop foundation
 [DONE] Establish Kotlin/JVM + Compose Multiplatform Desktop build.
