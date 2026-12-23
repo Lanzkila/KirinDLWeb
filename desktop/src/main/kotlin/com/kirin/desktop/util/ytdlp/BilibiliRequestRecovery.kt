@@ -8,10 +8,10 @@ import kotlinx.coroutines.ensureActive
 
 internal class BilibiliRecoveryException(
     val attempts: Int,
-    cause: Throwable,
+    cause: Throwable?,
 ) : IllegalStateException(
     "Bilibili transfer failed after " + attempts + " attempts.\n" +
-        (cause.message ?: "The transfer could not be completed."),
+        (cause?.message ?: "The transfer could not be completed."),
     cause,
 )
 
@@ -50,15 +50,13 @@ internal object BilibiliRequestRecovery {
             val attemptCommand = withAttempt(baseCommand, attempt)
 
             if (attempt > 0) {
-                runCatching {
-                    onRetry(
-                        if (availableMirrors >= attempt) {
-                            "Retrying Bilibili with backup server " + attempt + "/2..."
-                        } else {
-                            "Retrying Bilibili with a refreshed video URL..."
-                        },
-                    )
-                }
+                onRetry(
+                    if (availableMirrors >= attempt) {
+                        "Retrying Bilibili with backup server " + attempt + "/2..."
+                    } else {
+                        "Retrying Bilibili with a refreshed video URL..."
+                    },
+                )
             }
 
             try {
@@ -101,9 +99,7 @@ internal object BilibiliRequestRecovery {
             if (attempt == MAX_BACKUP_ATTEMPT ||
                 (attempt == 1 && availableMirrors < MAX_BACKUP_ATTEMPT)
             ) {
-                throw BilibiliRecoveryException(attempt + 1, lastFailure ?: IllegalStateException(
-                    "Bilibili transfer failed without a recoverable diagnostic.",
-                ))
+                throw BilibiliRecoveryException(attempt + 1, lastFailure)
             }
         }
 
