@@ -1,5 +1,6 @@
 package com.kirin.desktop.engine
 
+import com.kirin.desktop.data.MediaMetadata
 import java.net.URI
 import java.util.Locale
 
