@@ -20,7 +20,7 @@
 
 ## Android-to-Desktop port
 [DONE] Align desktop source folders with KirinDL Android task grouping while retaining the desktop-owned `com.kirin.desktop` namespace.
-[WIP] Use Lanzkila/KirinDL as the visual source of truth for every Desktop screen; preserve Android colors, typography, shapes, spacing, icon style, hierarchy, component states and navigation flow.
+[WIP] Use Lanzkila/KirinDL as the visual source of truth for every Desktop screen; preserve Android colors, typography, shapes, spacing, icon style, hierarchy, component states and navigation flow. The Desktop palette now mirrors all Android KirinDL body/accent presets and supports custom Light/Dark hex values.
 [WIP] Complete a screen-by-screen parity inventory covering Android destinations, nested Settings pages, tools, dialogs, empty/loading/error states and responsive behavior before marking the port complete.
 [WIP] Match the shared shell and Home: compact navigation rail, grouped full drawer, branded header, quick tools/profile/media input/activity layout and Material 3 tonal surfaces.
 [WIP] Refine Download Center, History, Kirin Search and Saved Sources against their Android layouts, including card hierarchy, status chips, filters, search behavior and responsive desktop adaptation.

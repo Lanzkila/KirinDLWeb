@@ -7,6 +7,7 @@ import com.kirin.desktop.security.DesktopSecurityController
 import com.kirin.desktop.security.DesktopSecuritySettings
 import com.kirin.desktop.security.DesktopSecurityStore
 import com.kirin.desktop.ui.locale.DesktopLocale
+import com.kirin.desktop.ui.theme.DesktopKirinPalette
 import java.nio.file.Files
 import java.util.Locale
 import kotlinx.serialization.decodeFromString
@@ -32,6 +33,17 @@ class DesktopSettingsPagesTest {
         val noDefault = legacySettings.copy(rememberPreviousMediaKind = false)
         val restored = json.decodeFromString<DesktopSettings>(json.encodeToString(noDefault))
         assertFalse(restored.rememberPreviousMediaKind)
+    }
+
+    @Test
+    fun kirinPaletteMatchesAndroidPresetStructureAndValidatesCustomHex() {
+        assertEquals(23, DesktopKirinPalette.presetOrder.size)
+        assertEquals("Follow theme", DesktopKirinPalette.label(DesktopAccentPreset.FOLLOW_THEME))
+        assertEquals("Custom Light / Dark", DesktopKirinPalette.label(DesktopAccentPreset.CUSTOM))
+        assertTrue(DesktopKirinPalette.isValidHexColor("#18BFEA"))
+        assertTrue(DesktopKirinPalette.isValidHexColor("#FF18BFEA"))
+        assertFalse(DesktopKirinPalette.isValidHexColor("#12FG00"))
+        assertFalse(DesktopKirinPalette.isValidHexColor("#12345"))
     }
 
     @Test
