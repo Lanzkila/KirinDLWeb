@@ -15,7 +15,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-private val pendingTools = listOf(
+private data class PendingTool(
+    val name: String,
+    val description: String,
+)
+
+private val pendingTools: List<PendingTool> = listOf(
+    PendingTool(
+        name = "YouTube verification recovery",
+        description = "Recovery flow for verification and age/region prompts is not ported yet.",
+    ),
+    PendingTool(
+        name = "Advanced network settings",
+        description = "Advanced proxy, retry and connection controls are not ported yet.",
+    ),
 )
 
 @Composable
@@ -23,13 +36,13 @@ fun ToolsScreen() {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Text(
-                "These Android tools are being adapted for Windows. They remain disabled until their desktop engines, storage adapters and tests are ready.",
+                "These tools are not available in the desktop build yet.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         }
-        items(pendingTools) { (name, description) ->
+        items(pendingTools, key = PendingTool::name) { tool ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -39,9 +52,9 @@ fun ToolsScreen() {
                     modifier = Modifier.fillMaxWidth().padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    Text(tool.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        description,
+                        tool.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

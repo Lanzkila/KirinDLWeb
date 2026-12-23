@@ -135,9 +135,7 @@ object NetscapeCookieParser {
         }
     }
 
-    private companion object {
-        const val MAX_NAME_LENGTH = 4_096
-        const val MAX_VALUE_LENGTH = 1_000_000
-        const val MAX_COMMENT_LENGTH = 4_096
-    }
+    private const val MAX_NAME_LENGTH = 4_096
+    private const val MAX_VALUE_LENGTH = 1_000_000
+    private const val MAX_COMMENT_LENGTH = 4_096
 }
