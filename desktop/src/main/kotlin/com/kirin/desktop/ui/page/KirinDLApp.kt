@@ -75,6 +75,7 @@ import com.kirin.desktop.ui.screens.SecurityScreen
 import com.kirin.desktop.ui.screens.SecurityUnlockScreen
 import com.kirin.desktop.ui.screens.SettingsScreen
 import com.kirin.desktop.ui.screens.SettingsHomeScreen
+import com.kirin.desktop.ui.screens.InteractionSettingsScreen
 import com.kirin.desktop.ui.screens.DesktopSettingsSection
 import com.kirin.desktop.ui.screens.ThumbnailScreen
 import com.kirin.desktop.ui.screens.ToolsScreen
@@ -269,6 +270,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                                 ) {
                                     selectedDestination = AppDestination.COOKIE_PROFILES
                                 }
+                                AppDestination.INTERACTION_SETTINGS -> InteractionSettingsScreen(controller)
                                 AppDestination.APPEARANCE -> AppearanceScreen(controller) {
                                     selectedDestination = AppDestination.LANGUAGE
                                 }

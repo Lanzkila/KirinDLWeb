@@ -68,6 +68,7 @@ fun Sidebar(
         AppDestination.DOWNLOAD_DIRECTORY,
         AppDestination.DOWNLOAD_FORMAT,
         AppDestination.NETWORK_SETTINGS,
+        AppDestination.INTERACTION_SETTINGS,
         AppDestination.APPEARANCE,
         AppDestination.LANGUAGE,
         AppDestination.SECURITY,
@@ -356,6 +357,7 @@ private fun AppDestination.icon(): ImageVector = when (this) {
     AppDestination.DOWNLOAD_DIRECTORY -> Icons.Outlined.FolderOpen
     AppDestination.DOWNLOAD_FORMAT -> Icons.Outlined.Description
     AppDestination.NETWORK_SETTINGS -> Icons.Outlined.VpnKey
+    AppDestination.INTERACTION_SETTINGS -> Icons.Outlined.Palette
     AppDestination.APPEARANCE -> Icons.Outlined.Palette
     AppDestination.LANGUAGE -> Icons.Outlined.Language
     AppDestination.SECURITY -> Icons.Outlined.Lock

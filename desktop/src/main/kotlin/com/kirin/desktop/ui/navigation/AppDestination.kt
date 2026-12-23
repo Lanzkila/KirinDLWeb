@@ -28,6 +28,7 @@ enum class AppDestination(
     DOWNLOAD_DIRECTORY("Download directory", "Choose where downloaded media is saved."),
     DOWNLOAD_FORMAT("Format", "Subtitles, metadata and post-processing."),
     NETWORK_SETTINGS("Network", "Transfer limits, concurrency and cookie profiles."),
+    INTERACTION_SETTINGS("Interface & interaction", "Choose the default Video / Audio selection."),
     APPEARANCE("Appearance", "Choose desktop theme mode and accent color."),
     LANGUAGE("Language & Locale", "Choose locale-sensitive date and number formatting."),
     SECURITY("Security", "Manage the optional local PIN app lock."),

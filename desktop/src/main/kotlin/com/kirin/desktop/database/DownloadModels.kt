@@ -138,4 +138,5 @@ data class DesktopSettings(
     val themeMode: DesktopThemeMode = DesktopThemeMode.DARK,
     val accentPreset: DesktopAccentPreset = DesktopAccentPreset.BLUE,
     val localeTag: String = "",
+    val rememberPreviousMediaKind: Boolean = true,
 )

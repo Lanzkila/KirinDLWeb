@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.ViewComfy
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SettingsApplications
@@ -54,6 +55,7 @@ fun SettingsHomeScreen(onNavigate: (AppDestination) -> Unit) {
     )
     val appItems = listOf(
         SettingsNavigationItem("Look & feel", "Dark theme, KirinDL accent colors and language", Icons.Rounded.Palette, AppDestination.APPEARANCE),
+        SettingsNavigationItem("Interface & interaction", "Choose the default Video / Audio selection", Icons.Rounded.ViewComfy, AppDestination.INTERACTION_SETTINGS),
         SettingsNavigationItem("Engine updates", "Check yt-dlp, FFmpeg and aria2 runtime status", Icons.Rounded.Stars, AppDestination.GENERAL_SETTINGS),
         SettingsNavigationItem("Security", "Protect the Desktop app with a local PIN", Icons.Rounded.SettingsApplications, AppDestination.SECURITY),
         SettingsNavigationItem("Troubleshooting", "Diagnostics and issue reporting", Icons.Rounded.BugReport, AppDestination.TROUBLESHOOTING),

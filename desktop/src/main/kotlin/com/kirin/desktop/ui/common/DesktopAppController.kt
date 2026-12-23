@@ -31,6 +31,8 @@ class DesktopAppController {
         private set
     var urlInput by mutableStateOf("")
     var selectedKind by mutableStateOf(settings.selectedMediaKind)
+    var isMediaKindSelected by mutableStateOf(settings.rememberPreviousMediaKind)
+        private set
     var previewInfo by mutableStateOf<MediaMetadata?>(null)
         private set
     var selectedFormatId by mutableStateOf<String?>(null)
@@ -54,6 +56,10 @@ class DesktopAppController {
     }
 
     fun inspectUrl() {
+        if (!isMediaKindSelected) {
+            errorMessage = "Choose Video or Audio before inspecting this URL."
+            return
+        }
         val value = urlInput.trim()
         if (value.isBlank()) {
             errorMessage = "Enter a media URL first."
@@ -80,6 +86,10 @@ class DesktopAppController {
     }
 
     fun enqueueDownload() {
+        if (!isMediaKindSelected) {
+            errorMessage = "Choose Video or Audio before adding this download."
+            return
+        }
         val info = previewInfo ?: return
         val selectedFormat = info.formats.firstOrNull { it.formatId == selectedFormatId }
         val selector = when {
@@ -103,7 +113,7 @@ class DesktopAppController {
     }
 
     fun changeSelectedKind(kind: MediaKind) {
-        if (selectedKind == kind) return
+        if (selectedKind == kind && isMediaKindSelected) return
         val profile = DownloadProfiles.resolve(settings.selectedDownloadProfileId, kind, settings.customDownloadProfiles)
         val updated = settings.copy(
             selectedMediaKind = kind,
@@ -113,12 +123,32 @@ class DesktopAppController {
             .onSuccess {
                 settings = updated
                 selectedKind = kind
+                isMediaKindSelected = true
                 selectedFormatId = null
                 actionMessage = if (kind == MediaKind.VIDEO) "Video mode selected." else "Audio mode selected."
                 errorMessage = null
             }
             .onFailure { error ->
                 errorMessage = "Could not save media mode: " + (error.message ?: "unknown error")
+            }
+    }
+
+    fun setRememberPreviousMediaKind(enabled: Boolean) {
+        val updated = settings.copy(rememberPreviousMediaKind = enabled)
+        runCatching { store.saveSettings(updated) }
+            .onSuccess {
+                settings = updated
+                isMediaKindSelected = enabled
+                actionMessage = if (enabled) {
+                    "The previous Video/Audio choice will be remembered."
+                } else {
+                    "Choose Video or Audio for each new app session."
+                }
+                errorMessage = null
+            }
+            .onFailure { error ->
+                errorMessage = "Could not update the default download type: " +
+                    (error.message ?: "unknown error")
             }
     }
 

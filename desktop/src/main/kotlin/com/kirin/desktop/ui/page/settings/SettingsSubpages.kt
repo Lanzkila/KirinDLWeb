@@ -308,6 +308,58 @@ private fun AccentChoiceRow(
     }
 }
 
+
+@Composable
+fun InteractionSettingsScreen(controller: DesktopAppController) {
+    val rememberPrevious = controller.settings.rememberPreviousMediaKind
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Interface & interaction", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Choose how KirinDL handles the Video / Audio selection before a download.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Settings before download", style = MaterialTheme.typography.titleMedium)
+                ChoiceRow(
+                    title = "Remember previous selection",
+                    selected = rememberPrevious,
+                    onClick = { controller.setRememberPreviousMediaKind(true) },
+                )
+                Text(
+                    "KirinDL keeps the last Video or Audio mode selected when the app is reopened.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                androidx.compose.material3.HorizontalDivider()
+                ChoiceRow(
+                    title = "No default",
+                    selected = !rememberPrevious,
+                    onClick = { controller.setRememberPreviousMediaKind(false) },
+                )
+                Text(
+                    "Choose Video or Audio manually for every new app session before inspecting a URL.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        controller.actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+    }
+}
+
 @Composable
 fun LanguageScreen(controller: DesktopAppController) {
     val selected = controller.settings.localeTag

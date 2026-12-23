@@ -263,7 +263,7 @@ fun DashboardScreen(
                     )
                     Button(
                         onClick = controller::inspectUrl,
-                        enabled = !controller.isInspecting && controller.urlInput.isNotBlank(),
+                        enabled = !controller.isInspecting && controller.urlInput.isNotBlank() && controller.isMediaKindSelected,
                         modifier = Modifier.height(56.dp),
                         shape = RoundedCornerShape(16.dp),
                     ) {
@@ -277,16 +277,16 @@ fun DashboardScreen(
                 ) {
                     Button(
                         onClick = { controller.changeSelectedKind(MediaKind.VIDEO) },
-                        colors = kindButtonColors(controller.selectedKind == MediaKind.VIDEO),
+                        colors = kindButtonColors(controller.isMediaKindSelected && controller.selectedKind == MediaKind.VIDEO),
                         shape = RoundedCornerShape(14.dp),
                     ) { Text("Video") }
                     Button(
                         onClick = { controller.changeSelectedKind(MediaKind.AUDIO) },
-                        colors = kindButtonColors(controller.selectedKind == MediaKind.AUDIO),
+                        colors = kindButtonColors(controller.isMediaKindSelected && controller.selectedKind == MediaKind.AUDIO),
                         shape = RoundedCornerShape(14.dp),
                     ) { Text("Audio") }
                     Text(
-                        text = activeProfile.name,
+                        text = if (controller.isMediaKindSelected) activeProfile.name else "Choose a download type",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

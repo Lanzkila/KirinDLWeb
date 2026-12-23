@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.ui.DesktopAppController
 
+@Composable
 enum class DesktopSettingsSection(
     val title: String,
     val description: String,
