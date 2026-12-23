@@ -101,6 +101,7 @@ fun DashboardScreen(controller: DesktopAppController, downloads: List<DownloadIt
                 val activeProfile = DownloadProfiles.resolve(
                     controller.settings.selectedDownloadProfileId,
                     controller.selectedKind,
+                    controller.settings.customDownloadProfiles,
                 )
                 Row(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
