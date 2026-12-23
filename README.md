@@ -1,6 +1,12 @@
 # KirinDL Desktop
 
-KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Android application in the Lanzkila/KirinDL repository. Android source and Android release workflows remain isolated in that repository.
+KirinDL Desktop is the Windows edition derived from [Lanzkila/KirinDL](https://github.com/Lanzkila/KirinDL). Android source and Android release workflows remain isolated in that repository.
+
+## Origin and attribution
+
+**Fork lineage:** [Seal](https://github.com/JunkFood02/Seal) → [SealPlus](https://github.com/MaheshTechnicals/Sealplus) → [KirinDL](https://github.com/Lanzkila/KirinDL) → KirinDL Desktop.
+
+This desktop edition continues the KirinDL fork lineage. Original upstream copyright notices, licenses and attribution are retained. Windows-specific code and desktop adaptations are maintained in this repository. See [LICENSE](LICENSE) and the respective upstream projects for their notices.
 
 ## Current desktop modules
 
@@ -18,7 +24,7 @@ KirinDL Desktop is the Windows implementation of KirinDL, adapted from the Andro
 - Local media conversion using FFmpeg with Android-derived presets, codecs, containers, trim, bitrate, resolution, FPS, metadata and subtitle controls.
 - Gallery-DL Codeberg updater, isolated Python venv, URL inspection, extractor diagnostics, config, cookies, cache, export filters and sandboxed downloads.
 
-dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
+Dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
 
 ## Requirements
 

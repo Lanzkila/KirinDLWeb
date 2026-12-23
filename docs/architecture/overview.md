@@ -6,11 +6,12 @@ The Desktop application is independent from the Android Gradle application. Andr
 
 ## Layers
 
-- UI: Compose Desktop screens and navigation.
-- Application: use cases coordinating URL inspection, downloads, cancellation and history.
-- Domain: platform-neutral download tasks, engine capabilities and progress models.
-- Engine adapters: process wrappers for yt-dlp, gallery-dl, FFmpeg and aria2.
-- Infrastructure: process execution, filesystem, preferences, persistence and logs.
+- UI: Compose Desktop screens follow the Android feature grouping: `ui/common`, `ui/component`, `ui/page`, `ui/navigation` and `ui/theme`.
+- Persistent data: `database` contains desktop settings, task models and local history.
+- Download lifecycle: `download` owns queue scheduling, concurrency, cancellation and pause/resume.
+- Runtime adapters: `util/ytdlp`, `util/gallerydl`, `util/diagnostics` and feature-specific helpers.
+- Feature pages: `ui/page/home`, `ui/page/download`, `ui/page/search`, `ui/page/settings` and `ui/page/tools`.
+- The source namespace remains `com.kirin.desktop`; Android-only APIs are replaced with desktop implementations. No Android Activity, Service, Context or Room runtime is imported.
 - Packaging: Windows native application image and installer generation.
 
 ## Runtime rules
