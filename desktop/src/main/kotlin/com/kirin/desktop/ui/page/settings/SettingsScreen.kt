@@ -244,6 +244,155 @@ fun SettingsScreen(controller: DesktopAppController) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Video and subtitle options", style = MaterialTheme.typography.titleLarge)
+                NetworkSettingRow(
+                    "Download subtitles",
+                    "Include sidecar subtitles with normal video downloads.",
+                    controller.settings.downloadSubtitles,
+                    { enabled -> controller.updateSettings { it.copy(downloadSubtitles = enabled) } },
+                )
+                NetworkSettingRow(
+                    "Manual / original subtitles",
+                    "Download subtitle tracks supplied by the source.",
+                    controller.settings.manualSubtitles,
+                    { enabled -> controller.updateSettings { it.copy(manualSubtitles = enabled) } },
+                    enabled = controller.settings.downloadSubtitles,
+                )
+                NetworkSettingRow(
+                    "Automatic subtitles",
+                    "Include generated captions when available.",
+                    controller.settings.automaticSubtitles,
+                    { enabled -> controller.updateSettings { it.copy(automaticSubtitles = enabled) } },
+                    enabled = controller.settings.downloadSubtitles,
+                )
+                NetworkSettingRow(
+                    "Allow translated YouTube subtitles",
+                    "By default KirinDL skips translated caption variants.",
+                    controller.settings.autoTranslatedSubtitles,
+                    { enabled -> controller.updateSettings { it.copy(autoTranslatedSubtitles = enabled) } },
+                    enabled = controller.settings.downloadSubtitles && controller.settings.automaticSubtitles,
+                )
+                OutlinedTextField(
+                    value = controller.settings.subtitleLanguages,
+                    onValueChange = { controller.updateSettings { it.copy(subtitleLanguages = it) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Subtitle languages / yt-dlp pattern") },
+                    enabled = controller.settings.downloadSubtitles,
+                )
+                OutlinedTextField(
+                    value = controller.settings.subtitleOutputFormat,
+                    onValueChange = { controller.updateSettings { it.copy(subtitleOutputFormat = it.trim().lowercase()) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Subtitle output (original, srt, vtt, ass or lrc)") },
+                    enabled = controller.settings.downloadSubtitles,
+                )
+                NetworkSettingRow(
+                    "Embed subtitles in video",
+                    "Requires FFmpeg and a video download. Embedding may remux the output to MKV.",
+                    controller.settings.embedSubtitles,
+                    { enabled -> controller.updateSettings { it.copy(embedSubtitles = enabled) } },
+                    enabled = controller.settings.downloadSubtitles &&
+                        controller.settings.selectedMediaKind == com.kirin.desktop.data.MediaKind.VIDEO,
+                )
+                NetworkSettingRow(
+                    "Keep subtitle files after embedding",
+                    "Write the selected subtitle tracks alongside the video as well.",
+                    controller.settings.keepSubtitleFiles,
+                    { enabled -> controller.updateSettings { it.copy(keepSubtitleFiles = enabled) } },
+                    enabled = controller.settings.downloadSubtitles && controller.settings.embedSubtitles,
+                )
+                androidx.compose.material3.HorizontalDivider()
+                Text("Post-processing", style = MaterialTheme.typography.titleMedium)
+                NetworkSettingRow(
+                    "Embed metadata",
+                    "Write media metadata into the output when FFmpeg is available.",
+                    controller.settings.embedMetadataOverride ?: true,
+                    { enabled -> controller.updateSettings { it.copy(embedMetadataOverride = enabled) } },
+                )
+                NetworkSettingRow(
+                    "Embed thumbnail",
+                    "Attach the cover image to supported output containers.",
+                    controller.settings.embedThumbnailOverride ?: false,
+                    { enabled -> controller.updateSettings { it.copy(embedThumbnailOverride = enabled) } },
+                )
+                NetworkSettingRow(
+                    "Embed chapters",
+                    "Write chapter markers into supported video containers.",
+                    controller.settings.embedChaptersOverride ?: true,
+                    { enabled -> controller.updateSettings { it.copy(embedChaptersOverride = enabled) } },
+                )
+                NetworkSettingRow(
+                    "Save thumbnail image",
+                    "Save the source thumbnail beside the downloaded media as PNG.",
+                    controller.settings.saveThumbnails,
+                    { enabled -> controller.updateSettings { it.copy(saveThumbnails = enabled) } },
+                )
+                NetworkSettingRow(
+                    "Merge multiple audio streams",
+                    "Preserve selected multi-audio tracks during muxing.",
+                    controller.settings.mergeAudioStreams,
+                    { enabled -> controller.updateSettings { it.copy(mergeAudioStreams = enabled) } },
+                )
+                NetworkSettingRow(
+                    "Remux output to MKV",
+                    "Use MKV for the final container. Requires FFmpeg.",
+                    controller.settings.mergeToMkv,
+                    { enabled -> controller.updateSettings { it.copy(mergeToMkv = enabled) } },
+                )
+                NetworkSettingRow(
+                    "Split download by chapters",
+                    "Create a separate output file for each embedded chapter. Requires FFmpeg.",
+                    controller.settings.splitByChapter,
+                    { enabled -> controller.updateSettings { it.copy(splitByChapter = enabled) } },
+                )
+                OutlinedTextField(
+                    value = controller.settings.customVideoTitle,
+                    onValueChange = { controller.updateSettings { it.copy(customVideoTitle = it) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Replace output title (optional)") },
+                )
+                androidx.compose.material3.HorizontalDivider()
+                Text("SponsorBlock", style = MaterialTheme.typography.titleMedium)
+                NetworkSettingRow(
+                    "Remove SponsorBlock segments",
+                    "Skip supported sponsor and filler segments during processing.",
+                    controller.settings.sponsorBlockEnabled,
+                    { enabled -> controller.updateSettings { it.copy(sponsorBlockEnabled = enabled) } },
+                )
+                OutlinedTextField(
+                    value = controller.settings.sponsorBlockCategories,
+                    onValueChange = { controller.updateSettings { it.copy(sponsorBlockCategories = it) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("SponsorBlock categories (comma-separated)") },
+                    enabled = controller.settings.sponsorBlockEnabled,
+                )
+                NetworkSettingRow(
+                    "Use download archive",
+                    "Skip media already recorded in KirinDL's local download archive.",
+                    controller.settings.downloadArchiveEnabled,
+                    { enabled -> controller.updateSettings { it.copy(downloadArchiveEnabled = enabled) } },
+                )
+                NetworkSettingRow(
+                    "Restrict output filenames",
+                    "Use yt-dlp's portable filename mode for downloaded files.",
+                    controller.settings.restrictFilenames,
+                    { enabled -> controller.updateSettings { it.copy(restrictFilenames = enabled) } },
+                )
+            }
+        }
         controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         controller.actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
     }
@@ -255,6 +404,7 @@ private fun NetworkSettingRow(
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -264,6 +414,6 @@ private fun NetworkSettingRow(
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
