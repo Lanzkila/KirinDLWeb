@@ -318,6 +318,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         val configFile = Files.createTempFile(configDirectory, "command-", ".conf")
         try {
             Files.writeString(configFile, templateText, StandardCharsets.UTF_8)
+            val ffmpeg = resolveExecutable(settings.ffmpegExecutable, listOf("ffmpeg.exe", "ffmpeg"))
             val aria2 = if (settings.aria2Enabled) {
                 resolveExecutable(settings.aria2Executable, listOf("aria2c.exe", "aria2c"))
                     ?: throw IllegalStateException(
@@ -330,6 +331,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 templateFile = configFile.toString(),
                 outputDirectory = outputDirectory.toString(),
                 settings = settings,
+                ffmpegExecutable = ffmpeg,
                 aria2Executable = aria2,
             )
             val result = runStreaming(
@@ -360,22 +362,31 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         templateFile: String,
         outputDirectory: String,
         settings: DesktopSettings,
+        ffmpegExecutable: String? = null,
         aria2Executable: String? = null,
     ): List<String> {
         require(urls.isNotEmpty()) { "At least one URL is required." }
         require(templateFile.isNotBlank()) { "A command configuration file is required." }
         require(outputDirectory.isNotBlank()) { "A command output folder is required." }
-        val base = listOf(
-            executable,
-            "--newline",
-            "--progress",
-            "--progress-template",
-            "download:KIRIN_PROGRESS:%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
-            "--paths",
-            outputDirectory,
-            "--config-locations",
-            templateFile,
-        )
+        val base = buildList {
+            addAll(
+                listOf(
+                    executable,
+                    "--newline",
+                    "--progress",
+                    "--progress-template",
+                    "download:KIRIN_PROGRESS:%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+                    "--windows-filenames",
+                    "--paths",
+                    outputDirectory,
+                    "--config-locations",
+                    templateFile,
+                ),
+            )
+            if (!ffmpegExecutable.isNullOrBlank()) {
+                addAll(listOf("--ffmpeg-location", ffmpegExecutable))
+            }
+        }
         val configured = YtDlpNetworkArguments.applyDownload(base, settings, aria2Executable)
         return configured + urls.map(::validateMediaUrl)
     }
@@ -689,16 +700,18 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 var outputFile: String? = null
                 process.inputStream.bufferedReader(StandardCharsets.UTF_8).useLines { lines ->
                     lines.forEach { line ->
-                        if (line.isNotBlank()) {
-                            runCatching { onOutputLine(line.take(MAX_CUSTOM_COMMAND_LINE_CHARS)) }
-                        }
                         when {
                             line.startsWith("KIRIN_PROGRESS:") -> parseProgress(line)?.let(onProgress)
                             line.startsWith("KIRIN_FILE:") -> {
                                 outputFile = line.removePrefix("KIRIN_FILE:").trim()
+                                outputFile?.let { path ->
+                                    runCatching { onOutputLine("Saved to: " + path.take(MAX_CUSTOM_COMMAND_LINE_CHARS)) }
+                                }
                             }
                             line.isNotBlank() -> {
-                                outputLines.addLast(line.take(500))
+                                val safeLine = line.take(MAX_CUSTOM_COMMAND_LINE_CHARS)
+                                runCatching { onOutputLine(safeLine) }
+                                outputLines.addLast(safeLine.take(500))
                                 while (outputLines.size > 16) outputLines.removeFirst()
                             }
                         }

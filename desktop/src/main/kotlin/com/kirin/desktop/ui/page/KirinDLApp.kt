@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.comments.CommentDownloadController
 import com.kirin.desktop.ui.page.command.CommandTaskController
+import com.kirin.desktop.ui.page.command.CustomCommandExecutor
+import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.ui.page.command.CommandTasksScreen
 import com.kirin.desktop.ui.page.settings.command.CommandTemplateController
 import com.kirin.desktop.ui.page.settings.command.CommandTemplatesScreen
@@ -80,10 +82,17 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     val savedSourcesController = remember { SavedSourcesController() }
     val cookieProfilesController = remember { CookieProfilesController() }
     val commandTemplateController = remember { CommandTemplateController() }
-    val commandTaskController = remember(controller) {
-        CommandTaskController { urls, templateText, onProgress, onOutputLine ->
+    val commandTaskExecutor = remember(controller) {
+        CustomCommandExecutor { urls: List<String>,
+            templateText: String,
+            onProgress: (DownloadProgress) -> Unit,
+            onOutputLine: (String) -> Unit,
+            ->
             controller.executeCustomCommand(urls, templateText, onProgress, onOutputLine)
         }
+    }
+    val commandTaskController = remember(commandTaskExecutor) {
+        CommandTaskController(executor = commandTaskExecutor)
     }
     val downloadItems by controller.downloads.items.collectAsState()
     var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
