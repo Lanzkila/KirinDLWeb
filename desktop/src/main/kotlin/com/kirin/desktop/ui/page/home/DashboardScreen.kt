@@ -29,10 +29,12 @@ import com.kirin.desktop.data.DownloadStatus
 import com.kirin.desktop.data.MediaFormat
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
+import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.ui.DesktopAppController
 
 @Composable
 fun DashboardScreen(controller: DesktopAppController, downloads: List<DownloadItem>) {
+    var profileExpanded by remember(controller.selectedKind) { mutableStateOf(false) }
     val activeCount = downloads.count {
         it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.DOWNLOADING
     }
@@ -86,19 +88,45 @@ fun DashboardScreen(controller: DesktopAppController, downloads: List<DownloadIt
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = {
-                            controller.selectedKind = MediaKind.VIDEO
-                            controller.selectedFormatId = null
-                        },
+                        onClick = { controller.setSelectedKind(MediaKind.VIDEO) },
                         colors = kindButtonColors(controller.selectedKind == MediaKind.VIDEO),
                     ) { Text("Video") }
                     Button(
-                        onClick = {
-                            controller.selectedKind = MediaKind.AUDIO
-                            controller.selectedFormatId = null
-                        },
+                        onClick = { controller.setSelectedKind(MediaKind.AUDIO) },
                         colors = kindButtonColors(controller.selectedKind == MediaKind.AUDIO),
                     ) { Text("Audio") }
+                }
+
+                val activeProfile = DownloadProfiles.resolve(
+                    controller.settings.selectedDownloadProfileId,
+                    controller.selectedKind,
+                )
+                Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(onClick = { profileExpanded = true }) {
+                        Text("Profile: " + activeProfile.name)
+                    }
+                    DropdownMenu(
+                        expanded = profileExpanded,
+                        onDismissRequest = { profileExpanded = false },
+                    ) {
+                        DownloadProfiles.forKind(controller.selectedKind).forEach { profile ->
+                            DropdownMenuItem(
+                                text = { Text(profile.name) },
+                                onClick = {
+                                    controller.selectDownloadProfile(profile.id)
+                                    profileExpanded = false
+                                },
+                            )
+                        }
+                    }
+                    Text(
+                        activeProfile.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 controller.errorMessage?.let {
@@ -252,7 +280,7 @@ private fun availableFormats(
     .filter { format ->
         when (kind) {
             MediaKind.VIDEO -> format.hasVideo && (format.hasAudio || ffmpegAvailable)
-            MediaKind.AUDIO -> format.hasAudio
+            MediaKind.AUDIO -> format.hasAudio && !format.hasVideo
         }
     }
     .distinctBy(MediaFormat::formatId)
