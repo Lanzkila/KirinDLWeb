@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 class CookieProfilesStoreTest {
     private val content = """
         # Netscape HTTP Cookie File
-        .youtube.com\tTRUE\t/\tTRUE\t4102444800\tSESSION_ID\tsession-value
+        .youtube.com	TRUE	/	TRUE	4102444800	SESSION_ID	session-value
     """.trimIndent()
 
     @Test
