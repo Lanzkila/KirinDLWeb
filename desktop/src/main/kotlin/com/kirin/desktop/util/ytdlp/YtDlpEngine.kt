@@ -665,7 +665,17 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         }
 
         val selectedFormat = item.formatId?.takeIf(String::isNotBlank)
-        val selector = selectedFormat ?: profile.formatSelector
+        val selector = selectedFormat ?: when {
+            item.kind == MediaKind.VIDEO && ffmpegExecutable.isNullOrBlank() &&
+                profile.id == DownloadProfiles.VIDEO_BEST -> "best[ext=mp4]/best"
+            item.kind == MediaKind.VIDEO && ffmpegExecutable.isNullOrBlank() &&
+                profile.id == DownloadProfiles.VIDEO_BALANCED ->
+                "best[height<=1080][ext=mp4]/best[height<=1080]"
+            item.kind == MediaKind.VIDEO && ffmpegExecutable.isNullOrBlank() &&
+                profile.id == DownloadProfiles.VIDEO_SMALL ->
+                "best[height<=720][ext=mp4]/best[height<=720]"
+            else -> profile.formatSelector
+        }
         val outputTemplate = if (settings.splitByChapter) {
             "%(title).160B [%(id)s] - %(section_number)03d - %(section_title).100B.%(ext)s"
         } else {
@@ -729,7 +739,9 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         }
 
         if (hasSubtitles) {
-            if (settings.automaticSubtitles && !settings.autoTranslatedSubtitles) {
+            if (settings.automaticSubtitles && !settings.autoTranslatedSubtitles &&
+                YouTubeRequestRecovery.isYouTubeUrl(item.url)
+            ) {
                 args += listOf("--extractor-args", "youtube:skip=translated_subs")
             }
             args += listOf("--sub-langs", settings.subtitleLanguages.trim())
