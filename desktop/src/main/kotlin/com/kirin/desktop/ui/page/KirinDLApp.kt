@@ -83,6 +83,7 @@ import com.kirin.desktop.ui.screens.ToolsScreen
 import com.kirin.desktop.ui.screens.TroubleshootingScreen
 import com.kirin.desktop.ui.screens.VideoInformationScreen
 import com.kirin.desktop.ui.theme.KirinTheme
+import com.kirin.desktop.ui.theme.GalleryDlTheme
 import com.kirin.desktop.video.VideoInformationController
 
 @Composable
@@ -249,7 +250,9 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                                 AppDestination.MANGA_CONVERTER -> MangaConverterScreen(mangaConverterController)
                                 AppDestination.COMMAND_TASKS -> CommandTasksScreen(commandTaskController, commandTemplateController)
                                 AppDestination.COMMAND_TEMPLATES -> CommandTemplatesScreen(commandTemplateController)
-                                AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
+                                AppDestination.GALLERY_DL -> GalleryDlTheme(galleryController.preferences) {
+                                    GalleryDlScreen(galleryController)
+                                }
                                 AppDestination.MANAGED_PYTHON -> ManagedPythonSetupScreen()
                                 AppDestination.TOOLS -> ToolsScreen()
                                 AppDestination.SETTINGS -> SettingsHomeScreen { selectedDestination = it }
@@ -274,6 +277,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                                 AppDestination.INTERACTION_SETTINGS -> InteractionSettingsScreen(controller)
                                 AppDestination.APPEARANCE -> AppearanceScreen(
                                     controller = controller,
+                                    galleryController = galleryController,
                                     onNavigateToLanguage = { selectedDestination = AppDestination.LANGUAGE },
                                     onNavigateToDarkTheme = { selectedDestination = AppDestination.DARK_THEME },
                                 )

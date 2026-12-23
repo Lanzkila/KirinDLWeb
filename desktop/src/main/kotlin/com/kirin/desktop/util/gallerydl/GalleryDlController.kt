@@ -97,6 +97,25 @@ class GalleryDlController {
         preferences = transform(preferences)
     }
 
+    fun setGalleryThemeStyle(style: GalleryDlThemeStyle) {
+        updatePreferences { it.copy(themeStyleId = style.id) }
+        savePreferences()
+    }
+
+    fun setGalleryCustomAccentColor(value: String) {
+        if (!GalleryDlThemeStyle.isValidHexColor(value)) {
+            errorMessage = "Use a valid #RRGGBB or #AARRGGBB color value."
+            return
+        }
+        updatePreferences {
+            it.copy(
+                themeStyleId = GalleryDlThemeStyle.CUSTOM.id,
+                customAccentColorHex = GalleryDlThemeStyle.normalizeCustomAccent(value),
+            )
+        }
+        savePreferences()
+    }
+
     fun setExportFilter(value: GalleryExportFilter) {
         updatePreferences { it.copy(exportFilter = value.id) }
     }

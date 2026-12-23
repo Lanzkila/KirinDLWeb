@@ -51,6 +51,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.data.DesktopAccentPreset
+import com.kirin.desktop.gallery.GalleryDlController
+import com.kirin.desktop.gallery.GalleryDlThemeStyle
 import com.kirin.desktop.data.DesktopThemeMode
 import com.kirin.desktop.diagnostics.DesktopDiagnostics
 import com.kirin.desktop.security.DesktopSecurityController
@@ -64,10 +66,15 @@ import java.net.URI
 @Composable
 fun AppearanceScreen(
     controller: DesktopAppController,
+    galleryController: GalleryDlController,
     onNavigateToLanguage: () -> Unit = {},
     onNavigateToDarkTheme: () -> Unit = {},
 ) {
     val settings = controller.settings
+    val galleryPreferences = galleryController.preferences
+    val galleryThemeStyle = GalleryDlThemeStyle.fromId(galleryPreferences.themeStyleId)
+    var showGalleryThemeDialog by remember { mutableStateOf(false) }
+    var showGalleryCustomAccentDialog by remember { mutableStateOf(false) }
     val darkPreview = when (settings.themeMode) {
         DesktopThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
         DesktopThemeMode.LIGHT -> false
@@ -207,19 +214,18 @@ fun AppearanceScreen(
         Card(
             Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text("Gallery-DL appearance", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Gallery-DL currently follows the shared KirinDL Desktop theme. Its independent accent picker is not ported yet.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            AppearancePreferenceRow(
+                title = "Gallery DL appearance",
+                description = if (galleryThemeStyle == GalleryDlThemeStyle.CUSTOM) {
+                    "${galleryThemeStyle.title} • ${galleryPreferences.customAccentColorHex}"
+                } else {
+                    "${galleryThemeStyle.title} • ${galleryThemeStyle.shortInfo}"
+                },
+                icon = androidx.compose.material.icons.Icons.Outlined.Palette,
+                onClick = { showGalleryThemeDialog = true },
+            )
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -294,6 +300,33 @@ fun AppearanceScreen(
             },
         )
     }
+    if (showGalleryThemeDialog) {
+        GalleryDlThemeDialog(
+            selected = galleryThemeStyle,
+            customAccentColorHex = galleryPreferences.customAccentColorHex,
+            onDismiss = { showGalleryThemeDialog = false },
+            onSelect = { style ->
+                if (style == GalleryDlThemeStyle.CUSTOM) {
+                    showGalleryThemeDialog = false
+                    showGalleryCustomAccentDialog = true
+                } else {
+                    galleryController.setGalleryThemeStyle(style)
+                    showGalleryThemeDialog = false
+                }
+            },
+        )
+    }
+    if (showGalleryCustomAccentDialog) {
+        GalleryDlCustomAccentDialog(
+            currentHex = galleryPreferences.customAccentColorHex,
+            onDismiss = { showGalleryCustomAccentDialog = false },
+            onSave = { value ->
+                galleryController.setGalleryCustomAccentColor(value)
+                showGalleryCustomAccentDialog = false
+            },
+        )
+    }
+
 }
 
 @Composable
@@ -1200,9 +1233,19 @@ fun AboutScreen() {
 
 @Composable
 private fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         RadioButton(selected = selected, onClick = onClick)
-        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            title,
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
 

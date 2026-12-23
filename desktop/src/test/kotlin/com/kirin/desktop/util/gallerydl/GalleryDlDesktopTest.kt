@@ -1,6 +1,7 @@
 package com.kirin.desktop.gallery
 
 import java.nio.file.Files
+import com.kirin.desktop.gallery.GalleryDlThemeStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -80,6 +81,36 @@ class GalleryDlDesktopTest {
             )
             preferences.save(updated)
             assertEquals(updated, GalleryDlPreferences(file).load())
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun galleryAppearancePreferencesPersistAndNormalizeInvalidValues() {
+        val directory = Files.createTempDirectory("kirindl-gallery-theme")
+        try {
+            val file = directory.resolve("preferences.json")
+            val store = GalleryDlPreferences(file)
+            val selected = GalleryDlPreferencesData(
+                themeStyleId = GalleryDlThemeStyle.OCEAN.id,
+                customAccentColorHex = "#4B8DFF",
+            )
+            store.save(selected)
+            val restored = GalleryDlPreferences(file).load()
+            assertEquals(GalleryDlThemeStyle.OCEAN.id, restored.themeStyleId)
+            assertEquals("#FF4B8DFF", restored.customAccentColorHex)
+            assertEquals(12, GalleryDlThemeStyle.entries.size)
+
+            store.save(
+                restored.copy(
+                    themeStyleId = "not-a-gallery-theme",
+                    customAccentColorHex = "#GG0000",
+                ),
+            )
+            val normalized = GalleryDlPreferences(file).load()
+            assertEquals(GalleryDlThemeStyle.APP_DEFAULT.id, normalized.themeStyleId)
+            assertEquals(GalleryDlThemeStyle.DEFAULT_CUSTOM_ACCENT_HEX, normalized.customAccentColorHex)
         } finally {
             directory.toFile().deleteRecursively()
         }
