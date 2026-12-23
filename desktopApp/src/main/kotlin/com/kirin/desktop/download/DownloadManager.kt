@@ -71,11 +71,12 @@ class DownloadManager(
             try {
                 slots.withPermit {
                     startedAtNanos = System.nanoTime()
-                    updateItem(item.id, true) { it.copy(status = DownloadStatus.DOWNLOADING) }
                     recordProcessEvent(item, "started", DownloadStatus.DOWNLOADING.name.lowercase(), startedAtNanos)
+                    updateItem(item.id, true) { it.copy(status = DownloadStatus.DOWNLOADING) }
                     val result = engine.download(item) { progress ->
                         applyProgress(item.id, progress)
                     }
+                    recordProcessEvent(item, "completed", DownloadStatus.COMPLETED.name.lowercase(), startedAtNanos)
                     updateItem(item.id, true) {
                         it.copy(
                             status = DownloadStatus.COMPLETED,
@@ -86,9 +87,9 @@ class DownloadManager(
                             error = null,
                         )
                     }
-                    recordProcessEvent(item, "completed", DownloadStatus.COMPLETED.name.lowercase(), startedAtNanos)
                 }
             } catch (cancelled: CancellationException) {
+                recordProcessEvent(item, "cancelled", DownloadStatus.CANCELED.name.lowercase(), startedAtNanos)
                 updateItem(item.id, true) {
                     it.copy(
                         status = DownloadStatus.CANCELED,
@@ -97,9 +98,15 @@ class DownloadManager(
                         error = "Download cancelled.",
                     )
                 }
-                recordProcessEvent(item, "cancelled", DownloadStatus.CANCELED.name.lowercase(), startedAtNanos)
                 throw cancelled
             } catch (error: Exception) {
+                recordProcessEvent(
+                    item,
+                    "failed",
+                    DownloadStatus.FAILED.name.lowercase(),
+                    startedAtNanos,
+                    error::class.simpleName ?: "Exception",
+                )
                 updateItem(item.id, true) {
                     it.copy(
                         status = DownloadStatus.FAILED,
@@ -108,13 +115,6 @@ class DownloadManager(
                         error = error.message?.take(1800) ?: "Unknown download error.",
                     )
                 }
-                recordProcessEvent(
-                    item,
-                    "failed",
-                    DownloadStatus.FAILED.name.lowercase(),
-                    startedAtNanos,
-                    error::class.simpleName ?: "Exception",
-                )
             }
         }
         jobs[item.id] = job
