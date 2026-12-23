@@ -21,6 +21,7 @@
 ## Android-to-Desktop port
 [DONE] Align desktop source folders with KirinDL Android task grouping while retaining the desktop-owned `com.kirin.desktop` namespace.
 [WIP] Match the KirinDL Android visual design on Desktop: compact navigation rail, grouped full drawer, Android-style Home quick tools/profile/media input/activity layout, and Material 3 surface hierarchy.
+[WIP] Refine Download Center, Kirin Search and Settings visual parity with Android tonal surfaces, status metrics, grouped filters and preference-section hierarchy; Windows runtime visual inspection remains pending.
 [WIP] Port the Android home workflow, URL preflight, media metadata and format model.
 [WIP] Complete parity tests for desktop yt-dlp execution, download queue, progress, cancellation, bounded network retry and process recovery.
 [WIP] Complete migration and persistence tests for desktop settings, download history and per-task download-profile snapshots.

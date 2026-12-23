@@ -1,6 +1,8 @@
 package com.kirin.desktop.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,17 +11,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -238,144 +246,195 @@ fun KirinSearchScreen(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Text("Search media", style = MaterialTheme.typography.titleMedium)
+                Text("Kirin Search", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Discover YouTube and Bilibili videos. Search does not start a download.",
+                    "Discover videos on YouTube and Bilibili. Search results do not start a download.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        Row(
+        Card(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = {
-                    query = it.take(400)
-                    actionMessage = null
-                },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                label = { Text("Search or paste a media URL") },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { runSearch() }),
-            )
-            Button(
-                onClick = { runSearch() },
-                enabled = !loading && query.isNotBlank(),
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Search")
-            }
-            if (loading) {
-                TextButton(
-                    onClick = {
-                        requestSerial += 1
-                        activeJob?.cancel()
-                        activeJob = null
-                        loading = false
-                        errorText = "Search cancelled."
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = {
+                        query = it.take(400)
+                        actionMessage = null
                     },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("Search or paste a media URL") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                )
+                Button(
+                    onClick = { runSearch() },
+                    enabled = !loading && query.isNotBlank(),
                 ) {
-                    Text("Cancel")
+                    Text("Search")
+                }
+                if (loading) {
+                    TextButton(
+                        onClick = {
+                            requestSerial += 1
+                            activeJob?.cancel()
+                            activeJob = null
+                            loading = false
+                            errorText = "Search cancelled."
+                        },
+                    ) {
+                        Text("Cancel")
+                    }
                 }
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SearchSource.entries.forEach { option ->
-                FilterChip(
-                    selected = source == option,
-                    onClick = {
-                        if (source != option) {
-                            source = option
-                            if (option != SearchSource.YOUTUBE) filter = SearchFilter.ALL
-                            results = emptyList()
-                            searchCompleted = false
-                            selectedUrls.clear()
-                            if (query.isNotBlank()) {
-                                runSearch(
-                                    sourceOverride = option,
-                                    filterOverride = if (option == SearchSource.YOUTUBE) {
-                                        filter
-                                    } else {
-                                        SearchFilter.ALL
-                                    },
-                                )
-                            }
-                        }
-                    },
-                    label = { Text(option.label) },
-                )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Source", style = MaterialTheme.typography.labelLarge)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SearchSource.entries.forEach { option ->
+                        FilterChip(
+                            selected = source == option,
+                            onClick = {
+                                if (source != option) {
+                                    source = option
+                                    if (option != SearchSource.YOUTUBE) filter = SearchFilter.ALL
+                                    results = emptyList()
+                                    searchCompleted = false
+                                    selectedUrls.clear()
+                                    if (query.isNotBlank()) {
+                                        runSearch(
+                                            sourceOverride = option,
+                                            filterOverride = if (option == SearchSource.YOUTUBE) {
+                                                filter
+                                            } else {
+                                                SearchFilter.ALL
+                                            },
+                                        )
+                                    }
+                                }
+                            },
+                            label = { Text(option.label) },
+                        )
+                    }
+                }
             }
         }
 
         if (source == SearchSource.YOUTUBE) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SearchFilter.entries.forEach { option ->
-                    FilterChip(
-                        selected = filter == option,
-                        onClick = {
-                            if (filter != option) {
-                                filter = option
-                                results = emptyList()
-                                selectedUrls.clear()
-                                if (query.isNotBlank()) {
-                                    runSearch(
-                                        SearchSource.YOUTUBE,
-                                        option,
-                                    )
-                                }
-                            }
-                        },
-                        label = { Text(option.label) },
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Content type", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SearchFilter.entries.forEach { option ->
+                            FilterChip(
+                                selected = filter == option,
+                                onClick = {
+                                    if (filter != option) {
+                                        filter = option
+                                        results = emptyList()
+                                        selectedUrls.clear()
+                                        if (query.isNotBlank()) {
+                                            runSearch(SearchSource.YOUTUBE, option)
+                                        }
+                                    }
+                                },
+                                label = { Text(option.label) },
+                            )
+                        }
+                    }
+                    Text(
+                        "Original audio prioritizes audio-only uploads and excludes obvious video, live, cover and tutorial results.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            Text(
-                "Original audio prioritizes audio-only uploads and excludes obvious video, live, cover and tutorial results.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
-        Row(
+        Card(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            Text("Sort", style = MaterialTheme.typography.labelLarge)
-            SearchSort.entries.forEach { option ->
-                FilterChip(
-                    selected = sort == option,
-                    onClick = { sort = option },
-                    label = { Text(option.label) },
-                )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Sort", style = MaterialTheme.typography.labelLarge)
+                    SearchSort.entries.forEach { option ->
+                        FilterChip(
+                            selected = sort == option,
+                            onClick = { sort = option },
+                            label = { Text(option.label) },
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text("Queue as", style = MaterialTheme.typography.labelLarge)
+                    FilterChip(
+                        selected = selectedKind == MediaKind.VIDEO,
+                        onClick = { selectedKind = MediaKind.VIDEO },
+                        label = { Text("Video") },
+                    )
+                    FilterChip(
+                        selected = selectedKind == MediaKind.AUDIO,
+                        onClick = { selectedKind = MediaKind.AUDIO },
+                        label = { Text("Audio") },
+                    )
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Text("Queue as", style = MaterialTheme.typography.labelLarge)
-            FilterChip(
-                selected = selectedKind == MediaKind.VIDEO,
-                onClick = { selectedKind = MediaKind.VIDEO },
-                label = { Text("Video") },
-            )
-            FilterChip(
-                selected = selectedKind == MediaKind.AUDIO,
-                onClick = { selectedKind = MediaKind.AUDIO },
-                label = { Text("Audio") },
-            )
         }
 
         if (loading) {
@@ -586,6 +645,7 @@ fun KirinSearchScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -597,7 +657,8 @@ private fun SearchResultCard(
     onOpen: () -> Unit,
     onCopy: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -652,7 +713,8 @@ private fun SearchHistoryRow(
     onFavorite: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

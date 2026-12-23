@@ -3,13 +3,24 @@ package com.kirin.desktop.ui.screens
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileSystemView
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.input.KeyboardType
@@ -23,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.ui.DesktopAppController
@@ -34,20 +46,24 @@ fun SettingsScreen(controller: DesktopAppController) {
         controller.settings.selectedMediaKind,
         controller.settings.customDownloadProfiles,
     )
-    Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
     ) {
+        Column(
+            modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Storage", style = MaterialTheme.typography.titleLarge)
+                SettingsSectionHeader("Storage", "Choose where downloaded media is saved.", Icons.Outlined.Folder)
                 OutlinedTextField(
                     value = controller.settings.outputDirectory,
                     onValueChange = {
@@ -81,7 +97,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Download engines", style = MaterialTheme.typography.titleLarge)
+                SettingsSectionHeader("Download engines", "Configure yt-dlp, FFmpeg and aria2 executable paths.", Icons.Outlined.Download)
                 OutlinedTextField(
                     value = controller.settings.ytDlpExecutable,
                     onValueChange = {
@@ -157,7 +173,7 @@ fun SettingsScreen(controller: DesktopAppController) {
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Network and download settings", style = MaterialTheme.typography.titleLarge)
+                SettingsSectionHeader("Network and downloads", "Tune transfer limits, concurrency, network access and cookies.", Icons.Outlined.Settings)
                 NetworkSettingRow("Limit download speed", "Maximum transfer rate for downloads.",
                     controller.settings.rateLimitEnabled) { enabled ->
                     controller.updateSettings { it.copy(rateLimitEnabled = enabled) }
@@ -260,7 +276,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Video and subtitle options", style = MaterialTheme.typography.titleLarge)
+                SettingsSectionHeader("Video and subtitles", "Manage captions, output metadata and post-processing behavior.", Icons.Outlined.VideoFile)
                 NetworkSettingRow(
                     "Download subtitles",
                     "Include sidecar subtitles with normal video downloads.",
@@ -404,6 +420,40 @@ fun SettingsScreen(controller: DesktopAppController) {
         }
         controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         controller.actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSectionHeader(
+    title: String,
+    description: String,
+    icon: ImageVector,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.padding(10.dp).size(24.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
