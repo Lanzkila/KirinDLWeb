@@ -626,10 +626,42 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             item.profileId ?: settings.selectedDownloadProfileId,
             item.kind,
         )
-        if (profile.audioFormat != null && ffmpegExecutable.isNullOrBlank()) {
+        val hasSubtitles = settings.downloadSubtitles &&
+            (settings.manualSubtitles || settings.automaticSubtitles)
+        val embedSubtitles = hasSubtitles && settings.embedSubtitles && item.kind == MediaKind.VIDEO
+        val embedMetadata = settings.embedMetadataOverride ?: profile.embedMetadata
+        val embedThumbnail = settings.embedThumbnailOverride ?: profile.embedThumbnail
+        val embedChapters = settings.embedChaptersOverride ?: profile.embedChapters
+        val requiresFfmpeg = profile.audioFormat != null ||
+            (settings.embedSubtitles && hasSubtitles && item.kind == MediaKind.VIDEO) ||
+            settings.mergeToMkv ||
+            settings.splitByChapter ||
+            settings.sponsorBlockEnabled ||
+            settings.saveThumbnails ||
+            settings.embedThumbnailOverride == true
+
+        if (requiresFfmpeg && ffmpegExecutable.isNullOrBlank()) {
             throw IllegalStateException(
-                profile.name + " requires FFmpeg. Configure ffmpeg.exe in Settings or choose Audio Original.",
+                "This download profile or post-processing option requires FFmpeg. Configure ffmpeg.exe in Settings.",
             )
+        }
+        require(!settings.embedSubtitles || settings.downloadSubtitles) {
+            "Enable Download subtitles before embedding subtitle tracks."
+        }
+        require(!hasSubtitles || settings.subtitleLanguages.isNotBlank()) {
+            "Enter a subtitle language or yt-dlp language pattern."
+        }
+        require(
+            settings.subtitleOutputFormat.lowercase(Locale.ROOT) in
+                setOf("original", "srt", "vtt", "ass", "lrc"),
+        ) { "Subtitle output must be original, srt, vtt, ass or lrc." }
+
+        val selectedFormat = item.formatId?.takeIf(String::isNotBlank)
+        val selector = selectedFormat ?: profile.formatSelector
+        val outputTemplate = if (settings.splitByChapter) {
+            "%(title).160B [%(id)s] - %(section_number)03d - %(section_title).100B.%(ext)s"
+        } else {
+            "%(title).180B [%(id)s].%(ext)s"
         }
 
         val args = mutableListOf(
@@ -649,32 +681,69 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             "--paths",
             outputDirectory,
             "--output",
-            "%(title).180B [%(id)s].%(ext)s",
+            outputTemplate,
             "--print",
             "after_move:KIRIN_FILE:%(filepath)s",
         )
         if (ffmpegExecutable != null) {
             args += listOf("--ffmpeg-location", ffmpegExecutable)
         }
+        if (settings.restrictFilenames) args += "--restrict-filenames"
+        if (settings.downloadArchiveEnabled) {
+            args += listOf(
+                "--download-archive",
+                AppPaths.dataDirectory().resolve("download-archive.txt").toString(),
+            )
+        }
+        if (settings.mergeAudioStreams) args += "--audio-multistreams"
+        if (settings.splitByChapter) args += "--split-chapters"
+        if (settings.sponsorBlockEnabled) {
+            val categories = settings.sponsorBlockCategories.split(',')
+                .map(String::trim)
+                .filter(String::isNotBlank)
+                .distinct()
+            require(categories.isNotEmpty()) { "Select at least one SponsorBlock category." }
+            args += listOf("--sponsorblock-remove", categories.joinToString(","))
+        }
+        if (settings.customVideoTitle.isNotBlank()) {
+            args += listOf("--replace-in-metadata", "title", ".+", settings.customVideoTitle)
+        }
 
-        val hasManualFormat = !item.formatId.isNullOrBlank()
-        val selector = item.formatId ?: profile.formatSelector
         args += listOf("--format", selector)
-        if (!hasManualFormat && !profile.formatSort.isNullOrBlank()) {
+        if (selectedFormat == null && !profile.formatSort.isNullOrBlank()) {
             args += listOf("-S", profile.formatSort)
+        }
+
+        if (hasSubtitles) {
+            if (settings.automaticSubtitles && !settings.autoTranslatedSubtitles) {
+                args += listOf("--extractor-args", "youtube:skip=translated_subs")
+            }
+            args += listOf("--sub-langs", settings.subtitleLanguages.trim())
+            if (settings.manualSubtitles) args += "--write-subs"
+            if (settings.automaticSubtitles) args += "--write-auto-subs"
+            if (settings.subtitleOutputFormat != "original") {
+                args += listOf("--convert-subs", settings.subtitleOutputFormat)
+            }
+            if (embedSubtitles) args += "--embed-subs"
         }
 
         when (item.kind) {
             MediaKind.VIDEO -> {
-                if (profile.embedMetadata && ffmpegExecutable != null) {
+                if (embedMetadata && ffmpegExecutable != null) {
                     args += listOf("--embed-metadata", "--no-embed-info-json")
                 }
-                if (profile.embedThumbnail && ffmpegExecutable != null) {
-                    args += listOf("--embed-thumbnail", "--convert-thumbnails", "jpg")
+                if (embedThumbnail && ffmpegExecutable != null) args += "--embed-thumbnail"
+                if (embedChapters && !settings.splitByChapter && ffmpegExecutable != null) {
+                    args += "--embed-chapters"
                 }
-                if (profile.embedChapters && ffmpegExecutable != null) args += "--embed-chapters"
-                if (profile.outputContainer != null && ffmpegExecutable != null) {
-                    args += listOf("--merge-output-format", profile.outputContainer)
+                val outputContainer = when {
+                    embedSubtitles -> "mkv"
+                    settings.mergeToMkv -> "mkv"
+                    else -> profile.outputContainer
+                }
+                if (outputContainer != null && ffmpegExecutable != null) {
+                    args += listOf("--merge-output-format", outputContainer)
+                    if (settings.mergeToMkv) args += listOf("--remux-video", "mkv")
                 }
             }
             MediaKind.AUDIO -> {
@@ -689,21 +758,27 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                         },
                     )
                 }
-                if (profile.embedMetadata && ffmpegExecutable != null) {
+                if (embedMetadata && ffmpegExecutable != null) {
                     args += listOf("--embed-metadata", "--no-embed-info-json")
-                    if (profile.embedThumbnail) {
-                        args += listOf("--embed-thumbnail", "--convert-thumbnails", "jpg")
-                    }
                     args += listOf("--parse-metadata", "%(release_year,upload_date)s:%(meta_date)s")
                     args += listOf("--parse-metadata", "%(album,title)s:%(meta_album)s")
                 }
+                if (embedThumbnail && ffmpegExecutable != null) args += "--embed-thumbnail"
             }
+        }
+
+        if (embedThumbnail && ffmpegExecutable != null) {
+            args += listOf("--convert-thumbnails", "jpg")
+        } else if (settings.saveThumbnails) {
+            args += listOf("--write-thumbnail", "--convert-thumbnails", "png")
+        }
+        if (settings.embedThumbnailOverride == true && ffmpegExecutable != null && !embedThumbnail) {
+            args += "--embed-thumbnail"
         }
 
         args += validateMediaUrl(item.url)
         return YtDlpNetworkArguments.applyDownload(args, settings, aria2Executable)
     }
-
     private fun checkExecutable(
         configuredPath: String,
         names: List<String>,
