@@ -366,7 +366,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                     singleLine = true,
                     label = { Text("Replace output title (optional)") },
                 )
-                androidx.compose.material3.HorizontalDivider()
+                Divider()
                 Text("SponsorBlock", style = MaterialTheme.typography.titleMedium)
                 NetworkSettingRow(
                     "Remove SponsorBlock segments",
