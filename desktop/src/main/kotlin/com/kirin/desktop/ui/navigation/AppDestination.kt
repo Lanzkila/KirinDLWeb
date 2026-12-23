@@ -14,6 +14,7 @@ enum class AppDestination(
     VIDEO_INFO("Video Information", "Fetch, save and export YouTube video metadata."),
     COMMENT_DOWNLOAD("Comment Download", "Fetch, preview and export YouTube comments."),
     SUBTITLE_DOWNLOADER("Subtitle Downloader", "Fetch subtitle tracks and download manual or automatic subtitles without the video."),
+    PLAYLIST_EXTRACTOR("Playlist / Channel Extractor", "Extract, select, copy, export and queue links from playlists and channels."),
     THUMBNAILS("Thumbnails", "Preview and save YouTube video thumbnails."),
     CONVERTER("Media Converter", "Convert local video and audio with FFmpeg."),
     MANGA_CONVERTER("Manga Converter", "Convert ZIP / CBZ manga archives into CBZ, ZIP or PDF."),

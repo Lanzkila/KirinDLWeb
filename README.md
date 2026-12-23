@@ -10,7 +10,7 @@ This desktop edition continues the KirinDL fork lineage. Original upstream copyr
 
 ## Current desktop modules
 
-- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Global Feed, Cookie Profiles, Batch URL Import, Video Information, Comment Download, Subtitle Downloader, Thumbnails, Media Converter, Manga Converter, Custom Commands, Command Templates, Gallery-DL, More Tools and Settings.
+- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Global Feed, Cookie Profiles, Batch URL Import, Video Information, Comment Download, Subtitle Downloader, Playlist / Channel Extractor, Thumbnails, Media Converter, Manga Converter, Custom Commands, Command Templates, Gallery-DL, More Tools and Settings.
 - Kirin Search discovery for YouTube and Bilibili, including Video / Original audio filters, relevance / latest / views sorting, paginated results, recent searches and favourites.
 - Global Feed saves and browses YouTube channels/playlists, YT Music collections, Bilibili spaces/collections and gallery sources. It includes pin/order controls, a 30-minute fresh cache and seven-day stale-cache recovery.
 - Cookie Profiles imports and validates Netscape jars, stores each profile separately, supports activation/rename/export/delete, and injects the active jar into yt-dlp metadata, search, comments and collection requests. Cookie values are not encrypted; the files are stored as plaintext under the current Windows user profile.
@@ -19,6 +19,7 @@ This desktop edition continues the KirinDL fork lineage. Original upstream copyr
 - Video Information fetches YouTube metadata, automatically saves local snapshots, supports review/deletion and exports TXT or JSON.
 - Comment Download retrieves YouTube comments and replies through yt-dlp, automatically stores non-empty sets, supports top/newest retrieval, reply-only filtering, pagination, and TXT/CSV/JSON export. Retrieval is bounded by a 64 MiB JSON response and a four-minute timeout.
 - Subtitle Downloader detects manual and automatic subtitle languages, supports language patterns and Original/SRT/VTT/ASS/LRC output, and downloads subtitle tracks without the video.
+- Playlist / Channel Extractor retrieves up to 50 flat entries, supports selection, TXT/JSON/M3U export, copying links and queueing selected items as video or audio.
 - yt-dlp URL inspection, media metadata and available-format parsing.
 - Video/audio download queue with progress, cancellation, retry and persistent history.
 - Thumbnail preview and export as JPG, PNG or WebP.
@@ -60,6 +61,7 @@ Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Se
 - Converted media: %USERPROFILE%\\Downloads\\KirinDL\\Media Converter
 - Manga output: %USERPROFILE%\\Downloads\\KirinDL\\Manga Converter
 - Command templates: %LOCALAPPDATA%\\KirinDL\\commands\\templates.json
+- Playlist exports can be copied from the extractor screen or saved from the clipboard.
 - Gallery-DL engine, config, cookies and cache: %LOCALAPPDATA%\\KirinDL
 
 ## Licensing

@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.comments.CommentDownloadController
+import com.kirin.desktop.ui.page.tools.playlist.PlaylistExtractorController
+import com.kirin.desktop.ui.page.tools.playlist.PlaylistExtractorScreen
 import com.kirin.desktop.ui.page.tools.subtitles.SubtitleDownloaderController
 import com.kirin.desktop.ui.page.tools.subtitles.SubtitleDownloaderScreen
 import com.kirin.desktop.ui.page.command.CommandTaskController
@@ -85,6 +87,9 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     val cookieProfilesController = remember { CookieProfilesController() }
     val commandTemplateController = remember { CommandTemplateController() }
     val subtitleDownloaderController = remember { SubtitleDownloaderController() }
+    val playlistExtractorController = remember(controller) {
+        PlaylistExtractorController(controller.downloads)
+    }
     val commandTaskExecutor = remember(controller) {
         CustomCommandExecutor { urls: List<String>,
             templateText: String,
@@ -107,7 +112,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     DisposableEffect(
         controller, converterController, mangaConverterController, galleryController, videoInformationController,
         commentDownloadController, savedSourcesController, cookieProfilesController,
-        commandTemplateController, commandTaskController, subtitleDownloaderController,
+        commandTemplateController, commandTaskController, subtitleDownloaderController, playlistExtractorController,
     ) {
         onDispose {
             controller.close()
@@ -121,6 +126,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
             commandTemplateController.close()
             commandTaskController.close()
             subtitleDownloaderController.close()
+            playlistExtractorController.close()
         }
     }
 
@@ -165,6 +171,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                         AppDestination.VIDEO_INFO -> VideoInformationScreen(videoInformationController)
                         AppDestination.COMMENT_DOWNLOAD -> CommentDownloadScreen(commentDownloadController)
                         AppDestination.SUBTITLE_DOWNLOADER -> SubtitleDownloaderScreen(subtitleDownloaderController)
+                        AppDestination.PLAYLIST_EXTRACTOR -> PlaylistExtractorScreen(playlistExtractorController)
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
                         AppDestination.MANGA_CONVERTER -> MangaConverterScreen(mangaConverterController)

@@ -31,6 +31,7 @@
 [WIP] Port Cookie Profiles Netscape validation, import/export, active profile selection, rename/delete and yt-dlp cookie injection.
 [WIP] Port Custom Commands with saved templates, built-in presets, multi-URL execution, streaming logs, cancellation and retry.
 [WIP] Port Subtitle Downloader with manual/automatic language discovery, language filters, subtitle conversion and task logs.
+[WIP] Port Playlist / Channel Extractor with bounded yt-dlp collection parsing, selection, copy, TXT/JSON/M3U export and queue integration.
 [WIP] Validate Global Feed site-specific collection metadata and source profiles against Android.
 
 [WIP] Port YouTube verification recovery and advanced network settings.
