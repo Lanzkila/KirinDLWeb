@@ -247,7 +247,7 @@ fun AppearanceScreen(
             TextButton(onClick = {
                 controller.updateSettings {
                     it.copy(
-                        themeMode = DesktopThemeMode.SYSTEM,
+                        themeMode = DesktopThemeMode.DARK,
                         accentPreset = DesktopAccentPreset.BLUE,
                     )
                 }
