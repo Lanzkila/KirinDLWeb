@@ -9,6 +9,7 @@ import com.kirin.desktop.data.DownloadItem
 import com.kirin.desktop.data.MediaFormat
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
+import com.kirin.desktop.data.DownloadProfiles
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -621,6 +622,16 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         ffmpegExecutable: String?,
         aria2Executable: String? = null,
     ): List<String> {
+        val profile = DownloadProfiles.resolve(
+            item.profileId ?: settings.selectedDownloadProfileId,
+            item.kind,
+        )
+        if (profile.audioFormat != null && ffmpegExecutable.isNullOrBlank()) {
+            throw IllegalStateException(
+                profile.name + " requires FFmpeg. Configure ffmpeg.exe in Settings or choose Audio Original.",
+            )
+        }
+
         val args = mutableListOf(
             executable,
             "--ignore-config",
@@ -629,6 +640,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             "--progress",
             "--progress-template",
             "download:KIRIN_PROGRESS:%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+            "--no-mtime",
             "--no-overwrites",
             "--part",
             "--continue",
@@ -645,24 +657,49 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             args += listOf("--ffmpeg-location", ffmpegExecutable)
         }
 
-        val selector = item.formatId ?: when (item.kind) {
-            MediaKind.AUDIO -> "bestaudio/best"
-            MediaKind.VIDEO -> if (ffmpegExecutable != null) {
-                "bv*+ba/best"
-            } else "best[ext=mp4]/best"
-        }
+        val hasManualFormat = !item.formatId.isNullOrBlank()
+        val selector = item.formatId ?: profile.formatSelector
         args += listOf("--format", selector)
-        if (item.kind == MediaKind.AUDIO && ffmpegExecutable != null) {
-            args += listOf(
-                "--extract-audio",
-                "--audio-format",
-                settings.audioFormat,
-                "--audio-quality",
-                "0",
-            )
-        } else if (item.kind == MediaKind.VIDEO && ffmpegExecutable != null) {
-            args += listOf("--merge-output-format", "mp4")
+        if (!hasManualFormat && !profile.formatSort.isNullOrBlank()) {
+            args += listOf("-S", profile.formatSort)
         }
+
+        when (item.kind) {
+            MediaKind.VIDEO -> {
+                if (profile.embedMetadata && ffmpegExecutable != null) {
+                    args += listOf("--embed-metadata", "--no-embed-info-json")
+                }
+                if (profile.embedThumbnail && ffmpegExecutable != null) {
+                    args += listOf("--embed-thumbnail", "--convert-thumbnails", "jpg")
+                }
+                if (profile.embedChapters) args += "--embed-chapters"
+                if (profile.outputContainer != null && ffmpegExecutable != null) {
+                    args += listOf("--merge-output-format", profile.outputContainer)
+                }
+            }
+            MediaKind.AUDIO -> {
+                if (profile.audioFormat != null) {
+                    args += listOf(
+                        "--extract-audio",
+                        "--audio-format",
+                        profile.audioFormat,
+                        "--audio-quality",
+                        (profile.audioQualityKbps ?: 0).let {
+                            if (it == 0) "0" else it.toString() + "K"
+                        },
+                    )
+                }
+                if (profile.embedMetadata && ffmpegExecutable != null) {
+                    args += listOf("--embed-metadata", "--no-embed-info-json")
+                    if (profile.embedThumbnail) {
+                        args += listOf("--embed-thumbnail", "--convert-thumbnails", "jpg")
+                    }
+                    args += listOf("--parse-metadata", "%(release_year,upload_date)s:%(meta_date)s")
+                    args += listOf("--parse-metadata", "%(album,title)s:%(meta_album)s")
+                }
+            }
+        }
+
         args += validateMediaUrl(item.url)
         return YtDlpNetworkArguments.applyDownload(args, settings, aria2Executable)
     }
