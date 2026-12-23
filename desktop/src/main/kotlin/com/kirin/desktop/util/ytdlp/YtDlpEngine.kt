@@ -282,6 +282,104 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         return EngineDownloadResult(processResult.outputFile)
     }
 
+    suspend fun executeCustomCommand(
+        urls: List<String>,
+        templateText: String,
+        onProgress: (DownloadProgress) -> Unit = {},
+        onOutputLine: (String) -> Unit = {},
+    ): String {
+        require(templateText.isNotBlank()) { "The selected command template is empty." }
+        require(templateText.length <= MAX_CUSTOM_TEMPLATE_CHARS) {
+            "The command template exceeds the safe 32 KiB limit."
+        }
+        val settings = store.loadSettings()
+        val executable = resolveExecutable(
+            settings.ytDlpExecutable,
+            listOf("yt-dlp.exe", "yt-dlp"),
+        ) ?: throw IllegalStateException(
+            "yt-dlp was not found. Add yt-dlp.exe to runtime/tools or set its path in Settings.",
+        )
+        val validUrls = urls.map(::validateMediaUrl).distinct()
+        require(validUrls.isNotEmpty()) { "Enter at least one valid http or https URL." }
+        require(validUrls.size <= MAX_CUSTOM_COMMAND_URLS) {
+            "A custom command can process up to $MAX_CUSTOM_COMMAND_URLS URLs at a time."
+        }
+
+        val outputDirectory = Path.of(
+            settings.outputDirectory.ifBlank { AppPaths.defaultDownloadDirectory().toString() },
+        ).toAbsolutePath().normalize()
+        Files.createDirectories(outputDirectory)
+        if (!Files.isDirectory(outputDirectory) || !Files.isWritable(outputDirectory)) {
+            throw IllegalStateException("The custom command output folder is not writable: $outputDirectory")
+        }
+
+        val configDirectory = AppPaths.dataDirectory().resolve("commands")
+        Files.createDirectories(configDirectory)
+        val configFile = Files.createTempFile(configDirectory, "command-", ".conf")
+        try {
+            Files.writeString(configFile, templateText, StandardCharsets.UTF_8)
+            val aria2 = if (settings.aria2Enabled) {
+                resolveExecutable(settings.aria2Executable, listOf("aria2c.exe", "aria2c"))
+                    ?: throw IllegalStateException(
+                        "Aria2 is enabled, but aria2c.exe was not found. Check Settings.",
+                    )
+            } else null
+            val command = buildCustomCommandArguments(
+                executable = executable,
+                urls = validUrls,
+                templateFile = configFile.toString(),
+                outputDirectory = outputDirectory.toString(),
+                settings = settings,
+                aria2Executable = aria2,
+            )
+            val result = runStreaming(
+                command = command,
+                recoveryUrl = validUrls.first(),
+                onProgress = onProgress,
+                onOutputLine = onOutputLine,
+            )
+            if (result.exitCode != 0) {
+                throw IllegalStateException(
+                    formatFailure(
+                        validUrls.first(),
+                        result.output,
+                        "The custom yt-dlp command failed.",
+                        settings.useCookieProfiles,
+                    ),
+                )
+            }
+            return result.output
+        } finally {
+            Files.deleteIfExists(configFile)
+        }
+    }
+
+    internal fun buildCustomCommandArguments(
+        executable: String,
+        urls: List<String>,
+        templateFile: String,
+        outputDirectory: String,
+        settings: DesktopSettings,
+        aria2Executable: String? = null,
+    ): List<String> {
+        require(urls.isNotEmpty()) { "At least one URL is required." }
+        require(templateFile.isNotBlank()) { "A command configuration file is required." }
+        require(outputDirectory.isNotBlank()) { "A command output folder is required." }
+        val base = listOf(
+            executable,
+            "--newline",
+            "--progress",
+            "--progress-template",
+            "download:KIRIN_PROGRESS:%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+            "--paths",
+            outputDirectory,
+            "--config-locations",
+            templateFile,
+        )
+        val configured = YtDlpNetworkArguments.applyDownload(base, settings, aria2Executable)
+        return configured + urls.map(::validateMediaUrl)
+    }
+
     internal fun parseMetadata(output: String, sourceUrl: String): MediaMetadata {
         val root = json.parseToJsonElement(output).jsonObject
         val formats = root["formats"]?.jsonArrayOrEmpty()?.mapNotNull { value ->
@@ -558,6 +656,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         command: List<String>,
         recoveryUrl: String,
         onProgress: (DownloadProgress) -> Unit,
+        onOutputLine: (String) -> Unit = {},
     ): StreamingOutput {
         val settings = store.loadSettings()
         val prepared = applyActiveCookieProfile(YtDlpNetworkArguments.applyGeneral(command, settings), settings)
@@ -566,7 +665,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             command = prepared,
             succeeded = { it.exitCode == 0 },
             diagnostic = { it.output },
-        ) { retry -> runStreamingOnce(retry, onProgress) }
+        ) { retry -> runStreamingOnce(retry, onProgress, onOutputLine) }
     }
 
     private suspend fun runStreamingOnce(
@@ -589,6 +688,9 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 var outputFile: String? = null
                 process.inputStream.bufferedReader(StandardCharsets.UTF_8).useLines { lines ->
                     lines.forEach { line ->
+                        if (line.isNotBlank()) {
+                            runCatching { onOutputLine(line.take(MAX_CUSTOM_COMMAND_LINE_CHARS)) }
+                        }
                         when {
                             line.startsWith("KIRIN_PROGRESS:") -> parseProgress(line)?.let(onProgress)
                             line.startsWith("KIRIN_FILE:") -> {
@@ -658,6 +760,9 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         const val COLLECTION_BROWSE_TIMEOUT_SECONDS = 60L
         const val READER_JOIN_MILLIS = 5_000L
         const val MAX_RECOVERY_DIAGNOSTIC_CHARS = 64 * 1024
+        const val MAX_CUSTOM_TEMPLATE_CHARS = 32 * 1024
+        const val MAX_CUSTOM_COMMAND_URLS = 100
+        const val MAX_CUSTOM_COMMAND_LINE_CHARS = 2_000
     }
 
     private data class ProcessOutput(val exitCode: Int, val stdout: String, val stderr: String)

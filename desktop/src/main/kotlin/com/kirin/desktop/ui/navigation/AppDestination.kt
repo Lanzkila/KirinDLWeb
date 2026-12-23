@@ -16,6 +16,8 @@ enum class AppDestination(
     THUMBNAILS("Thumbnails", "Preview and save YouTube video thumbnails."),
     CONVERTER("Media Converter", "Convert local video and audio with FFmpeg."),
     MANGA_CONVERTER("Manga Converter", "Convert ZIP / CBZ manga archives into CBZ, ZIP or PDF."),
+    COMMAND_TASKS("Custom Commands", "Run saved yt-dlp templates against one or more URLs and inspect task logs."),
+    COMMAND_TEMPLATES("Command Templates", "Create, edit and install reusable yt-dlp command presets."),
     GALLERY_DL("Gallery-DL", "Download image galleries and media collections."),
     MANAGED_PYTHON("Python Runtime", "Install and maintain KirinDL’s private Python runtime for Gallery-DL."),
     TOOLS("More Tools", "Additional KirinDL tools being ported."),

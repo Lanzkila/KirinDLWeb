@@ -21,6 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.comments.CommentDownloadController
+import com.kirin.desktop.ui.page.command.CommandTaskController
+import com.kirin.desktop.ui.page.command.CommandTasksScreen
+import com.kirin.desktop.ui.page.settings.command.CommandTemplateController
+import com.kirin.desktop.ui.page.settings.command.CommandTemplatesScreen
 import com.kirin.desktop.converter.MediaConverterController
 import com.kirin.desktop.cookies.CookieProfilesController
 import com.kirin.desktop.gallery.GalleryDlController
@@ -75,6 +79,12 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     val commentDownloadController = remember { CommentDownloadController() }
     val savedSourcesController = remember { SavedSourcesController() }
     val cookieProfilesController = remember { CookieProfilesController() }
+    val commandTemplateController = remember { CommandTemplateController() }
+    val commandTaskController = remember(controller) {
+        CommandTaskController { urls, templateText, onProgress, onOutputLine ->
+            controller.executeCustomCommand(urls, templateText, onProgress, onOutputLine)
+        }
+    }
     val downloadItems by controller.downloads.items.collectAsState()
     var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
 
@@ -85,6 +95,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     DisposableEffect(
         controller, converterController, mangaConverterController, galleryController, videoInformationController,
         commentDownloadController, savedSourcesController, cookieProfilesController,
+        commandTemplateController, commandTaskController,
     ) {
         onDispose {
             controller.close()
@@ -95,6 +106,8 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
             commentDownloadController.close()
             savedSourcesController.close()
             cookieProfilesController.close()
+            commandTemplateController.close()
+            commandTaskController.close()
         }
     }
 
@@ -141,6 +154,8 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
                         AppDestination.MANGA_CONVERTER -> MangaConverterScreen(mangaConverterController)
+                        AppDestination.COMMAND_TASKS -> CommandTasksScreen(commandTaskController, commandTemplateController)
+                        AppDestination.COMMAND_TEMPLATES -> CommandTemplatesScreen(commandTemplateController)
                         AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
                         AppDestination.MANAGED_PYTHON -> ManagedPythonSetupScreen()
                         AppDestination.TOOLS -> ToolsScreen()

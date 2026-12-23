@@ -8,6 +8,7 @@ import com.kirin.desktop.data.DesktopStore
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
 import com.kirin.desktop.download.DownloadManager
+import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineStatus
 import com.kirin.desktop.engine.YtDlpEngine
 import kotlinx.coroutines.CoroutineScope
@@ -153,6 +154,13 @@ class DesktopAppController {
             }
         }
     }
+
+    suspend fun executeCustomCommand(
+        urls: List<String>,
+        templateText: String,
+        onProgress: (DownloadProgress) -> Unit,
+        onOutputLine: (String) -> Unit,
+    ): String = engine.executeCustomCommand(urls, templateText, onProgress, onOutputLine)
 
     fun close() {
         downloads.close()
