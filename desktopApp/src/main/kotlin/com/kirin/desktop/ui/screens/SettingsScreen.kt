@@ -187,6 +187,24 @@ fun SettingsScreen(controller: DesktopAppController) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = controller.settings.concurrentFragments !in 1..32,
                 )
+                OutlinedTextField(
+                    value = controller.settings.maxConcurrentDownloads.toString(),
+                    onValueChange = { value ->
+                        if (value.all(Char::isDigit)) controller.updateSettings {
+                            it.copy(maxConcurrentDownloads = value.toIntOrNull() ?: 0)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Simultaneous downloads (1–8)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = controller.settings.maxConcurrentDownloads !in 1..8,
+                )
+                Text(
+                    "Limits independent downloads. Fragment concurrency below controls segments inside each download.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 NetworkSettingRow("Use Aria2", "Aria2 handles direct HTTP/HTTPS/FTP; yt-dlp handles DASH/HLS fragments.",
                     controller.settings.aria2Enabled) { enabled ->
                     controller.updateSettings { it.copy(aria2Enabled = enabled) }

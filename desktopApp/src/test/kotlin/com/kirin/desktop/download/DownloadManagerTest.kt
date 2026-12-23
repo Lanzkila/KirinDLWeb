@@ -8,6 +8,7 @@ import com.kirin.desktop.engine.DesktopMediaEngine
 import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineDownloadResult
 import com.kirin.desktop.engine.EngineStatus
+import com.kirin.desktop.diagnostics.ProcessLogStore
 import java.nio.file.Files
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -21,9 +22,11 @@ class DownloadManagerTest {
     @Test
     fun enqueueRunsTaskAndStoresCompletedHistory() = runBlocking {
         val directory = Files.createTempDirectory("kirindl-queue")
+        val processLogs = ProcessLogStore(directory.resolve("logs"))
         val manager = DownloadManager(
             store = DesktopStore(directory),
             engine = FakeDesktopEngine(),
+            processLogs = processLogs,
         )
 
         try {
@@ -46,6 +49,10 @@ class DownloadManagerTest {
             assertEquals(100f, completed.progress)
             assertEquals("C:/Downloads/queue-test.mp4", completed.outputFile)
             assertTrue(DesktopStore(directory).loadHistory().any { it.id == taskId })
+            assertEquals(
+                listOf("queued", "started", "completed"),
+                processLogs.readRecent().filter { it.taskId == taskId }.map { it.event },
+            )
         } finally {
             manager.close()
             directory.toFile().deleteRecursively()

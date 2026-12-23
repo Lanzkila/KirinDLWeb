@@ -104,6 +104,7 @@ data class DesktopSettings(
     val rateLimitEnabled: Boolean = false,
     val maxDownloadRateKbps: Int = 1_000,
     val concurrentFragments: Int = 8,
+    val maxConcurrentDownloads: Int = 2,
     val aria2Enabled: Boolean = false,
     val aria2Connections: Int = 16,
     val forceIpv4: Boolean = false,

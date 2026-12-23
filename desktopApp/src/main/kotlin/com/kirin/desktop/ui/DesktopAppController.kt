@@ -107,6 +107,10 @@ class DesktopAppController {
             errorMessage = "Unsupported audio format. Use mp3, m4a, aac, flac, opus, wav or vorbis."
             return
         }
+        if (settings.maxConcurrentDownloads !in 1..8) {
+            errorMessage = "Concurrent downloads must be between 1 and 8."
+            return
+        }
         if (settings.concurrentFragments !in 1..32) {
             errorMessage = "Concurrent fragments must be between 1 and 32."
             return
@@ -123,7 +127,8 @@ class DesktopAppController {
         settings = settings.copy(audioFormat = audioFormat)
         runCatching { store.saveSettings(settings) }
             .onSuccess {
-                actionMessage = "Settings saved."
+                downloads.updateConcurrency(settings.maxConcurrentDownloads)
+                actionMessage = "Settings saved. Active download limit updated."
                 errorMessage = null
                 refreshEngineStatus()
             }

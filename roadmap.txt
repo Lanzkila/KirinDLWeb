@@ -32,7 +32,7 @@
 [WIP] Discover yt-dlp and FFmpeg from runtime/tools, configured paths or Windows PATH.
 [WIP] Isolate Gallery-DL Python packages and Requests in an application-owned virtual environment.
 [WIP] Add app-managed Python 3.14 installation via the official Python Install Manager, with staged Python/venv/pip validation before activation.
-[TODO] Add structured process logs, restart recovery and configurable concurrency.
+[WIP] Add bounded structured process logs, interrupted-task recovery events and live configurable download concurrency.
 [TODO] Add download pause/resume with Windows process-control support.
 [TODO] Add automated tests for queue lifecycle, process cancellation and persistent recovery.
 

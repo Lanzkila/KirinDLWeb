@@ -16,6 +16,7 @@ class DesktopStoreTest {
                 ytDlpExecutable = directory.resolve("yt-dlp.exe").toString(),
                 ffmpegExecutable = "",
                 audioFormat = "m4a",
+                maxConcurrentDownloads = 4,
                 themeMode = DesktopThemeMode.LIGHT,
                 accentPreset = DesktopAccentPreset.CYAN,
                 localeTag = "ms-MY",

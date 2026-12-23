@@ -9,6 +9,8 @@ import com.kirin.desktop.engine.DesktopMediaEngine
 import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineDownloadResult
 import com.kirin.desktop.engine.YtDlpEngine
+import com.kirin.desktop.diagnostics.ProcessLogEntry
+import com.kirin.desktop.diagnostics.ProcessLogStore
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -20,22 +22,31 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 
 class DownloadManager(
     private val store: DesktopStore = DesktopStore(),
     private val engine: DesktopMediaEngine = YtDlpEngine(store),
+    private val processLogs: ProcessLogStore = ProcessLogStore(),
 ) {
     private val lock = Any()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val slots = Semaphore(2)
+    private val slots = AdjustableSemaphore(store.loadSettings().maxConcurrentDownloads.coerceIn(1, MAX_CONCURRENT_DOWNLOADS))
     private val jobs = ConcurrentHashMap<String, Job>()
     private val mutableItems = MutableStateFlow(store.loadHistory())
 
     val items: StateFlow<List<DownloadItem>> = mutableItems
 
     init {
+        mutableItems.value
+            .filter { it.error == INTERRUPTED_DOWNLOAD_ERROR }
+            .forEach { item ->
+                recordProcessEvent(
+                    item = item,
+                    event = "recovered",
+                    status = DownloadStatus.FAILED.name.lowercase(),
+                    detail = "Interrupted task marked as failed; retry is available.",
+                )
+            }
         store.saveHistory(mutableItems.value)
     }
 
@@ -53,11 +64,15 @@ class DownloadManager(
             mutableItems.value = next
             store.saveHistory(next)
         }
+        recordProcessEvent(item, "queued", DownloadStatus.QUEUED.name.lowercase())
 
         val job = scope.launch {
+            var startedAtNanos = 0L
             try {
                 slots.withPermit {
+                    startedAtNanos = System.nanoTime()
                     updateItem(item.id, true) { it.copy(status = DownloadStatus.DOWNLOADING) }
+                    recordProcessEvent(item, "started", DownloadStatus.DOWNLOADING.name.lowercase(), startedAtNanos)
                     val result = engine.download(item) { progress ->
                         applyProgress(item.id, progress)
                     }
@@ -71,6 +86,7 @@ class DownloadManager(
                             error = null,
                         )
                     }
+                    recordProcessEvent(item, "completed", DownloadStatus.COMPLETED.name.lowercase(), startedAtNanos)
                 }
             } catch (cancelled: CancellationException) {
                 updateItem(item.id, true) {
@@ -81,6 +97,7 @@ class DownloadManager(
                         error = "Download cancelled.",
                     )
                 }
+                recordProcessEvent(item, "cancelled", DownloadStatus.CANCELED.name.lowercase(), startedAtNanos)
                 throw cancelled
             } catch (error: Exception) {
                 updateItem(item.id, true) {
@@ -91,11 +108,23 @@ class DownloadManager(
                         error = error.message?.take(1800) ?: "Unknown download error.",
                     )
                 }
+                recordProcessEvent(
+                    item,
+                    "failed",
+                    DownloadStatus.FAILED.name.lowercase(),
+                    startedAtNanos,
+                    error::class.simpleName ?: "Exception",
+                )
             }
         }
         jobs[item.id] = job
         job.invokeOnCompletion { jobs.remove(item.id, job) }
         return item.id
+    }
+
+    fun updateConcurrency(limit: Int) {
+        if (limit !in 1..MAX_CONCURRENT_DOWNLOADS) return
+        scope.launch { slots.updateLimit(limit) }
     }
 
     fun cancel(id: String) {
@@ -137,6 +166,29 @@ class DownloadManager(
         scope.cancel()
     }
 
+    private fun recordProcessEvent(
+        item: DownloadItem,
+        event: String,
+        status: String,
+        startedAtNanos: Long = 0L,
+        detail: String? = null,
+    ) {
+        val durationMillis = if (startedAtNanos > 0L) {
+            ((System.nanoTime() - startedAtNanos) / 1_000_000L).coerceAtLeast(0L)
+        } else null
+        processLogs.append(
+            ProcessLogEntry(
+                timestamp = System.currentTimeMillis(),
+                component = "yt-dlp-download",
+                taskId = item.id,
+                event = event,
+                status = status,
+                durationMillis = durationMillis,
+                detail = detail,
+            ),
+        )
+    }
+
     private fun applyProgress(id: String, progress: DownloadProgress) {
         updateItem(id, false) {
             it.copy(
@@ -147,6 +199,11 @@ class DownloadManager(
                 eta = progress.eta,
             )
         }
+    }
+
+    private companion object {
+        const val MAX_CONCURRENT_DOWNLOADS = 8
+        const val INTERRUPTED_DOWNLOAD_ERROR = "Download was interrupted when KirinDL was closed."
     }
 
     private inline fun updateItem(
