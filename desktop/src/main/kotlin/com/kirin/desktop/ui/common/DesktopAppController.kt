@@ -104,7 +104,7 @@ class DesktopAppController {
 
     fun setSelectedKind(kind: MediaKind) {
         if (selectedKind == kind) return
-        val profile = DownloadProfiles.resolve(settings.selectedDownloadProfileId, kind)
+        val profile = DownloadProfiles.resolve(settings.selectedDownloadProfileId, kind, settings.customDownloadProfiles)
         val updated = settings.copy(
             selectedMediaKind = kind,
             selectedDownloadProfileId = profile.id,
@@ -123,7 +123,7 @@ class DesktopAppController {
     }
 
     fun selectDownloadProfile(profileId: String) {
-        val profile = DownloadProfiles.resolve(profileId, selectedKind)
+        val profile = DownloadProfiles.resolve(profileId, selectedKind, settings.customDownloadProfiles)
         val updated = settings.copy(selectedDownloadProfileId = profile.id)
         runCatching { store.saveSettings(updated) }
             .onSuccess {
@@ -133,6 +133,32 @@ class DesktopAppController {
             }
             .onFailure { error ->
                 errorMessage = "Could not save download profile: " + (error.message ?: "unknown error")
+            }
+    }
+
+    fun saveCurrentProfileToCustom(slotId: String) {
+        val current = DownloadProfiles.resolve(
+            settings.selectedDownloadProfileId,
+            selectedKind,
+            settings.customDownloadProfiles,
+        )
+        val customProfiles = DownloadProfiles.saveToCustomSlot(
+            slotId,
+            current,
+            settings.customDownloadProfiles,
+        )
+        val updated = settings.copy(
+            selectedDownloadProfileId = slotId,
+            customDownloadProfiles = customProfiles,
+        )
+        runCatching { store.saveSettings(updated) }
+            .onSuccess {
+                settings = updated
+                actionMessage = current.name + " saved to " + DownloadProfiles.customSlotLabel(slotId) + "."
+                errorMessage = null
+            }
+            .onFailure { error ->
+                errorMessage = "Could not save custom profile: " + (error.message ?: "unknown error")
             }
     }
 
