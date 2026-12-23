@@ -266,7 +266,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         val outputDirectory = Path.of(settings.outputDirectory).toAbsolutePath().normalize()
         Files.createDirectories(outputDirectory)
         val processResult = runStreaming(
-            buildDownloadArguments(
+            command = buildDownloadArguments(
                 executable,
                 item,
                 settings,
@@ -276,6 +276,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             ),
             recoveryUrl = item.url,
             onProgress = onProgress,
+            enableBilibiliRecovery = true,
         )
         if (processResult.exitCode != 0) {
             throw IllegalStateException(
@@ -846,9 +847,25 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         recoveryUrl: String,
         onProgress: (DownloadProgress) -> Unit,
         onOutputLine: (String) -> Unit = {},
+        enableBilibiliRecovery: Boolean = false,
     ): StreamingOutput {
         val settings = store.loadSettings()
         val prepared = applyActiveCookieProfile(YtDlpNetworkArguments.applyGeneral(command, settings), settings)
+
+        if (enableBilibiliRecovery && BilibiliRequestRecovery.handles(recoveryUrl)) {
+            val pluginDirectory = BilibiliPlugin().install()
+            return BilibiliRequestRecovery.execute(
+                url = recoveryUrl,
+                command = prepared,
+                pluginDirectory = pluginDirectory,
+                succeeded = { it.exitCode == 0 },
+                diagnostic = { it.output },
+                onRetry = onOutputLine,
+            ) { retry, observeLine ->
+                runStreamingOnce(retry, onProgress, onOutputLine, observeLine)
+            }
+        }
+
         return YouTubeRequestRecovery.execute(
             url = recoveryUrl,
             command = prepared,
@@ -861,6 +878,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         command: List<String>,
         onProgress: (DownloadProgress) -> Unit,
         onOutputLine: (String) -> Unit,
+        observeLine: (String) -> Unit = {},
     ): StreamingOutput = suspendCancellableCoroutine { continuation ->
         val process = try {
             ProcessBuilder(command).redirectErrorStream(true).start()
@@ -878,6 +896,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 var outputFile: String? = null
                 process.inputStream.bufferedReader(StandardCharsets.UTF_8).useLines { lines ->
                     lines.forEach { line ->
+                        runCatching { observeLine(line) }
                         when {
                             line.startsWith("KIRIN_PROGRESS:") -> parseProgress(line)?.let(onProgress)
                             line.startsWith("KIRIN_FILE:") -> {
