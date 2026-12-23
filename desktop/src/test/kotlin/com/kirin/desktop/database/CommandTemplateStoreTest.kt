@@ -13,8 +13,8 @@ class CommandTemplateStoreTest {
             val file = directory.resolve("commands").resolve("templates.json")
             val store = CommandTemplateStore(file)
             val expected = listOf(
-                CommandTemplate(1, "Thumbnail Only", "--skip-download\n--write-thumbnail"),
                 CommandTemplate(2, "Audio Original", "-f bestaudio/best"),
+                CommandTemplate(1, "Thumbnail Only", "--skip-download\n--write-thumbnail"),
             )
 
             store.save(expected)
