@@ -30,7 +30,7 @@ class DesktopAppController {
     var settings by mutableStateOf(store.loadSettings())
         private set
     var urlInput by mutableStateOf("")
-    var selectedKind by mutableStateOf(MediaKind.VIDEO)
+    var selectedKind by mutableStateOf(settings.selectedMediaKind)
     var previewInfo by mutableStateOf<MediaMetadata?>(null)
         private set
     var selectedFormatId by mutableStateOf<String?>(null)
@@ -104,12 +104,22 @@ class DesktopAppController {
 
     fun setSelectedKind(kind: MediaKind) {
         if (selectedKind == kind) return
-        selectedKind = kind
-        selectedFormatId = null
         val profile = DownloadProfiles.resolve(settings.selectedDownloadProfileId, kind)
-        if (profile.id != settings.selectedDownloadProfileId) {
-            selectDownloadProfile(profile.id)
-        }
+        val updated = settings.copy(
+            selectedMediaKind = kind,
+            selectedDownloadProfileId = profile.id,
+        )
+        runCatching { store.saveSettings(updated) }
+            .onSuccess {
+                settings = updated
+                selectedKind = kind
+                selectedFormatId = null
+                actionMessage = kind.name.lowercase().replaceFirstChar(Char::uppercase) + " mode selected."
+                errorMessage = null
+            }
+            .onFailure { error ->
+                errorMessage = "Could not save media mode: " + (error.message ?: "unknown error")
+            }
     }
 
     fun selectDownloadProfile(profileId: String) {
