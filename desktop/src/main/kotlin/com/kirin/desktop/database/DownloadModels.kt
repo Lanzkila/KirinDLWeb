@@ -112,6 +112,7 @@ data class DesktopSettings(
     val disableCertificateCheck: Boolean = false,
     val useCookieProfiles: Boolean = true,
     val selectedDownloadProfileId: String = DownloadProfiles.VIDEO_BEST,
+    val selectedMediaKind: MediaKind = MediaKind.VIDEO,
     val themeMode: DesktopThemeMode = DesktopThemeMode.DARK,
     val accentPreset: DesktopAccentPreset = DesktopAccentPreset.BLUE,
     val localeTag: String = "",
