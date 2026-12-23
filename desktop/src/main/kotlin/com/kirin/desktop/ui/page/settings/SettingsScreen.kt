@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -283,7 +284,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                 )
                 OutlinedTextField(
                     value = controller.settings.subtitleLanguages,
-                    onValueChange = { controller.updateSettings { it.copy(subtitleLanguages = it) } },
+                    onValueChange = { value -> controller.updateSettings { settings -> settings.copy(subtitleLanguages = value) } },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("Subtitle languages / yt-dlp pattern") },
@@ -291,7 +292,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                 )
                 OutlinedTextField(
                     value = controller.settings.subtitleOutputFormat,
-                    onValueChange = { controller.updateSettings { it.copy(subtitleOutputFormat = it.trim().lowercase()) } },
+                    onValueChange = { value -> controller.updateSettings { settings -> settings.copy(subtitleOutputFormat = value.trim().lowercase()) } },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("Subtitle output (original, srt, vtt, ass or lrc)") },
@@ -312,7 +313,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                     onCheckedChange = { enabled -> controller.updateSettings { it.copy(keepSubtitleFiles = enabled) } },
                     enabled = controller.settings.downloadSubtitles && controller.settings.embedSubtitles,
                 )
-                androidx.compose.material3.HorizontalDivider()
+                Divider()
                 Text("Post-processing", style = MaterialTheme.typography.titleMedium)
                 NetworkSettingRow(
                     "Embed metadata",
@@ -360,7 +361,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                 )
                 OutlinedTextField(
                     value = controller.settings.customVideoTitle,
-                    onValueChange = { controller.updateSettings { it.copy(customVideoTitle = it) } },
+                    onValueChange = { value -> controller.updateSettings { settings -> settings.copy(customVideoTitle = value) } },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("Replace output title (optional)") },
@@ -375,7 +376,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                 )
                 OutlinedTextField(
                     value = controller.settings.sponsorBlockCategories,
-                    onValueChange = { controller.updateSettings { it.copy(sponsorBlockCategories = it) } },
+                    onValueChange = { value -> controller.updateSettings { settings -> settings.copy(sponsorBlockCategories = value) } },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("SponsorBlock categories (comma-separated)") },
