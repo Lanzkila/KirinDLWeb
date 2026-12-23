@@ -31,7 +31,7 @@
 ## Runtime and reliability
 [WIP] Discover yt-dlp and FFmpeg from runtime/tools, configured paths or Windows PATH.
 [WIP] Isolate Gallery-DL Python packages and Requests in an application-owned virtual environment.
-[TODO] Add managed Python installation/update with trusted source and checksum validation.
+[WIP] Add app-managed Python 3.14 installation via the official Python Install Manager, with staged Python/venv/pip validation before activation.
 [TODO] Add structured process logs, restart recovery and configurable concurrency.
 [TODO] Add download pause/resume with Windows process-control support.
 [TODO] Add automated tests for queue lifecycle, process cancellation and persistent recovery.

@@ -37,6 +37,7 @@ import com.kirin.desktop.ui.screens.CookieProfilesScreen
 import com.kirin.desktop.ui.screens.DashboardScreen
 import com.kirin.desktop.ui.screens.DownloadsScreen
 import com.kirin.desktop.ui.screens.GalleryDlScreen
+import com.kirin.desktop.ui.screens.ManagedPythonSetupScreen
 import com.kirin.desktop.ui.screens.HistoryScreen
 import com.kirin.desktop.ui.screens.KirinSearchScreen
 import com.kirin.desktop.ui.screens.LanguageScreen
@@ -136,6 +137,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
                         AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
+                        AppDestination.MANAGED_PYTHON -> ManagedPythonSetupScreen()
                         AppDestination.TOOLS -> ToolsScreen()
                         AppDestination.SETTINGS -> SettingsScreen(controller)
                         AppDestination.APPEARANCE -> AppearanceScreen(controller)

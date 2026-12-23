@@ -16,6 +16,7 @@ enum class AppDestination(
     THUMBNAILS("Thumbnails", "Preview and save YouTube video thumbnails."),
     CONVERTER("Media Converter", "Convert local video and audio with FFmpeg."),
     GALLERY_DL("Gallery-DL", "Download image galleries and media collections."),
+    MANAGED_PYTHON("Python Runtime", "Install and maintain KirinDL’s private Python runtime for Gallery-DL."),
     TOOLS("More Tools", "Additional KirinDL tools being ported."),
     SETTINGS("Settings", "Output folder, engine and network configuration."),
     APPEARANCE("Appearance", "Choose desktop theme mode and accent color."),

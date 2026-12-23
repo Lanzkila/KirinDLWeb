@@ -193,6 +193,14 @@ class GalleryDlPythonRuntime(
             }
         }
 
+        val managedPython = ManagedPythonInstaller().managedPythonExecutable()
+        if (managedPython != null) {
+            val version = runCommand(listOf(managedPython.toString(), "--version"), 10)
+            if (version.exitCode == 0 && isSupportedPython(version.output)) {
+                return listOf(managedPython.toString())
+            }
+        }
+
         val pathDirectories = System.getenv("PATH").orEmpty().split(java.io.File.pathSeparator)
         val names = if (System.getProperty("os.name").lowercase().contains("win")) {
             listOf("python.exe", "python3.exe", "py.exe")
