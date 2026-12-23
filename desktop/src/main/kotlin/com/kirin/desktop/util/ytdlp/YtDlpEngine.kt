@@ -671,6 +671,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
     private suspend fun runStreamingOnce(
         command: List<String>,
         onProgress: (DownloadProgress) -> Unit,
+        onOutputLine: (String) -> Unit,
     ): StreamingOutput = suspendCancellableCoroutine { continuation ->
         val process = try {
             ProcessBuilder(command).redirectErrorStream(true).start()

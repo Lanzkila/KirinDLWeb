@@ -75,4 +75,40 @@ class YtDlpEngineTest {
         assertTrue(args.contains("C:/Users/Test/Downloads/KirinDL"))
         assertFalse(args.any { it.contains("&&") })
     }
+    @Test
+    fun customCommandArgumentsKeepConfigAndUrlsAsSeparateArguments() {
+        val urls = listOf(
+            "https://example.com/video%20one",
+            "https://example.com/playlist?id=42",
+        )
+        val args = engine().buildCustomCommandArguments(
+            executable = "C:/Tools/yt-dlp.exe",
+            urls = urls,
+            templateFile = "C:/Users/Test/AppData/Local/KirinDL/commands/template file.conf",
+            outputDirectory = "C:/Users/Test/Downloads/Kirin DL",
+            settings = DesktopSettings(),
+        )
+
+        assertEquals("C:/Tools/yt-dlp.exe", args.first())
+        assertTrue(args.contains("--config-locations"))
+        assertTrue(args.contains("C:/Users/Test/AppData/Local/KirinDL/commands/template file.conf"))
+        assertTrue(args.contains("--paths"))
+        assertTrue(args.contains("C:/Users/Test/Downloads/Kirin DL"))
+        assertEquals(urls, args.takeLast(2))
+        assertFalse(args.any { it.contains("&&") })
+    }
+
+    @Test
+    fun customCommandArgumentsRejectInvalidUrls() {
+        assertFailsWith<IllegalArgumentException> {
+            engine().buildCustomCommandArguments(
+                executable = "yt-dlp.exe",
+                urls = listOf("file:///C:/private.txt"),
+                templateFile = "C:/config.conf",
+                outputDirectory = "C:/Downloads",
+                settings = DesktopSettings(),
+            )
+        }
+    }
 }
+
