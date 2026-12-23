@@ -337,7 +337,7 @@ class DownloadManager(
     }
 
     private fun isRetryableNetworkFailure(error: Exception): Boolean {
-        if (error is BilibiliRecoveryException || error is CancellationException) return false
+        if (error is BilibiliRecoveryException || error is CancellationException || error is InterruptedException) return false
         val message = error.message.orEmpty().lowercase(Locale.ROOT)
         if (NON_RETRYABLE_ERROR_KEYWORDS.any(message::contains)) return false
         return NETWORK_ERROR_KEYWORDS.any(message::contains)

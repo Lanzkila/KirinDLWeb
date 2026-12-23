@@ -6,6 +6,7 @@ import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.data.DownloadStatus
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
+import com.kirin.desktop.engine.BilibiliRecoveryException
 import com.kirin.desktop.engine.DesktopMediaEngine
 import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineDownloadResult

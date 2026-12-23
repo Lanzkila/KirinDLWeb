@@ -131,7 +131,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             )
         }
         val metadata = parseMetadata(output.stdout, validUrl)
-        extractorHealth.remember(validUrl, metadata.extractor.orEmpty())
+        runCatching { extractorHealth.remember(validUrl, metadata.extractor.orEmpty()) }
         InstagramMediaRouting.validateVideoRoute(validUrl, metadata)
         return metadata
     }
