@@ -286,7 +286,7 @@ private fun chooseOutputDirectory(current: Path): Path? {
         dialogTitle = "Choose manga output folder"
         fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
         isAcceptAllFileFilterUsed = false
-        currentDirectory = current.takeIf(Files::isDirectory)?.toFile()
+        currentDirectory = current.takeIf { Files.isDirectory(it) }?.toFile()
             ?: Path.of(System.getProperty("user.home"), "Downloads").toFile()
     }
     return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {

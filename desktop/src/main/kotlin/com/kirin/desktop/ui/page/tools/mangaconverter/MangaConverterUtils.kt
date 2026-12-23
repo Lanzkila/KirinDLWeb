@@ -7,19 +7,19 @@ import java.util.Locale
 object MangaConverterUtils {
     private val imageExtensions = setOf("jpg", "jpeg", "png", "webp", "bmp", "gif")
     private val junkNames = setOf(".ds_store", "thumbs.db", "desktop.ini", "__macosx")
-    private val numericTokens = Regex("\\d+|\\D+")
+    private val numericTokens = Regex("([0-9]+|[^0-9]+)")
 
     fun isImageEntry(name: String): Boolean =
         name.substringAfterLast('.', "").lowercase(Locale.ROOT) in imageExtensions
 
     fun isJunkEntry(name: String): Boolean {
-        val lower = name.replace('\\\\', '/').lowercase(Locale.ROOT)
+        val lower = name.replace(92.toChar(), '/').lowercase(Locale.ROOT)
         return lower.split('/').any { it in junkNames }
     }
 
     fun normalizeArchiveEntryName(name: String): String? {
-        if (name.isBlank() || name.indexOf('\u0000') >= 0) return null
-        val normalized = name.replace('\\\\', '/')
+        if (name.isBlank() || name.indexOf(0.toChar()) >= 0) return null
+        val normalized = name.replace(92.toChar(), '/')
         if (normalized.startsWith('/') || Regex("^[a-zA-Z]:").containsMatchIn(normalized)) return null
         val parts = normalized.split('/').filter { it.isNotEmpty() && it != "." }
         if (parts.isEmpty() || parts.any { it == ".." }) return null
@@ -37,10 +37,7 @@ object MangaConverterUtils {
             val b = right[index]
             val aNumeric = a.all(Char::isDigit)
             val bNumeric = b.all(Char::isDigit)
-            val comparison = when {
-                aNumeric && bNumeric -> compareNumericTokens(a, b)
-                else -> a.compareTo(b)
-            }
+            val comparison = if (aNumeric && bNumeric) compareNumericTokens(a, b) else a.compareTo(b)
             if (comparison != 0) return comparison
         }
         return left.size.compareTo(right.size)
@@ -69,11 +66,14 @@ object MangaConverterUtils {
     }
 
     fun sanitizeFileName(value: String): String {
-        val cleaned = value
-            .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
-            .trim()
-            .trimEnd('.')
-            .take(120)
+        val cleaned = buildString {
+            value.forEach { character ->
+                val invalid = character.code < 32 || character.code == 127 ||
+                    character.code == 92 || character == 34.toChar() ||
+                    character in "<>:/|?*"
+                append(if (invalid) '_' else character)
+            }
+        }.trim().trimEnd('.').take(120)
         val reserved = setOf(
             "CON", "PRN", "AUX", "NUL",
             "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
@@ -85,17 +85,21 @@ object MangaConverterUtils {
     fun comicInfoXml(settings: MangaConverterSettings): String {
         val title = xmlEscape(settings.title.ifBlank { "KirinDL Manga" })
         val author = xmlEscape(settings.author)
+        val newline = 10.toChar()
         return buildString {
-            append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\\n")
-            append("<ComicInfo>\\n")
-            append("  <Title>$title</Title>\\n")
-            if (author.isNotBlank()) append("  <Writer>$author</Writer>\\n")
-            append("</ComicInfo>\\n")
+            append("<?xml version=\"1.0\" encoding=\"utf-8\"?>").append(newline)
+            append("<ComicInfo>").append(newline)
+            append("  <Title>").append(title).append("</Title>").append(newline)
+            if (author.isNotBlank()) {
+                append("  <Writer>").append(author).append("</Writer>").append(newline)
+            }
+            append("</ComicInfo>").append(newline)
         }
     }
 
     fun xmlEscape(value: String): String =
-        value.replace("&", "&amp;")
+        value.filter { it == 9.toChar() || it == 10.toChar() || it == 13.toChar() || it.code >= 32 }
+            .replace("&", "&amp;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")
             .replace("\"", "&quot;")

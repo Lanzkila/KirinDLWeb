@@ -122,7 +122,7 @@ class MangaConverterEngineTest {
     fun outputNamesAreUniqueAndWindowsSafe() {
         val root = Files.createTempDirectory("kirindl-manga-names")
         try {
-            Files.createFile(root.resolve("CON.cbz"))
+            Files.createFile(root.resolve("_CON.cbz"))
             val path = MangaConverterUtils.uniqueOutputPath(root, "CON.zip", "cbz")
             assertEquals("_CON (1).cbz", path.fileName.toString())
         } finally {
