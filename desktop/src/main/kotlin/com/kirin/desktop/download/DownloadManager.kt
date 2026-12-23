@@ -62,9 +62,11 @@ class DownloadManager(
         formatId: String?,
         profileId: String? = null,
     ): String {
+        val settings = store.loadSettings()
         val selectedProfile = DownloadProfiles.resolve(
-            profileId ?: store.loadSettings().selectedDownloadProfileId,
+            profileId ?: settings.selectedDownloadProfileId,
             kind,
+            settings.customDownloadProfiles,
         )
         val item = DownloadItem(
             id = UUID.randomUUID().toString(),
