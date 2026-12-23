@@ -761,15 +761,17 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 }
             }
             MediaKind.AUDIO -> {
-                if (profile.audioFormat != null) {
+                val audioFormat = profile.audioFormat ?: settings.audioFormat.takeIf {
+                    profile.id == DownloadProfiles.MANUAL && ffmpegExecutable != null
+                }
+                if (audioFormat != null && ffmpegExecutable != null) {
+                    val quality = profile.audioQualityKbps ?: 0
                     args += listOf(
                         "--extract-audio",
                         "--audio-format",
-                        profile.audioFormat,
+                        audioFormat,
                         "--audio-quality",
-                        (profile.audioQualityKbps ?: 0).let {
-                            if (it == 0) "0" else it.toString() + "K"
-                        },
+                        if (quality == 0) "0" else quality.toString() + "K",
                     )
                 }
                 if (embedMetadata && ffmpegExecutable != null) {
