@@ -196,12 +196,7 @@ fun AppearanceScreen(
         ) {
             AppearancePreferenceRow(
                 title = "Language",
-                description = when (settings.localeTag) {
-                    "ms-MY" -> "Bahasa Melayu (Malaysia)"
-                    "id-ID" -> "Bahasa Indonesia"
-                    "en-US" -> "English (United States)"
-                    else -> "Follow Windows / system"
-                },
+                description = DesktopLocale.preferenceLabel(settings.localeTag),
                 icon = androidx.compose.material.icons.Icons.Outlined.Language,
                 onClick = onNavigateToLanguage,
             )
@@ -766,38 +761,132 @@ fun InteractionSettingsScreen(controller: DesktopAppController) {
 
 @Composable
 fun LanguageScreen(controller: DesktopAppController) {
-    val selected = controller.settings.localeTag
-    val options = listOf(
-        "Follow Windows / system" to "",
-        "English (United States)" to "en-US",
-        "Bahasa Melayu (Malaysia)" to "ms-MY",
-        "Bahasa Indonesia" to "id-ID",
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Display locale", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "This controls locale-sensitive formatting such as dates and numbers. Desktop interface text remains English until translation resources are ported.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val selectedTag = controller.settings.localeTag
+    val suggestedLocales = DesktopLocale.suggestedLocales()
+    val otherLocales = DesktopLocale.otherLocales(suggestedLocales)
+    var translationError by remember { mutableStateOf<String?>(null) }
+
+    fun selectLocale(tag: String) {
+        controller.updateSettings { it.copy(localeTag = tag) }
+        DesktopLocale.apply(tag)
+        controller.saveSettings()
+    }
+
+    fun openTranslationPage() {
+        runCatching {
+            check(Desktop.isDesktopSupported()) { "A desktop browser is not available." }
+            Desktop.getDesktop().browse(URI(DesktopLocale.TRANSLATION_URL))
+        }.onFailure { error ->
+            translationError = error.message ?: "Could not open the translation page."
+        }
+    }
+
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text("Language", style = MaterialTheme.typography.headlineSmall)
+        Card(
+            Modifier.fillMaxWidth().clickable(onClick = ::openTranslationPage),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.Translate,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(26.dp),
                 )
-                options.forEach { (title, tag) ->
-                    ChoiceRow(title, selected == tag) {
-                        controller.updateSettings { it.copy(localeTag = tag) }
-                        DesktopLocale.apply(tag)
-                    }
+                Column(
+                    Modifier.weight(1f).padding(start = 14.dp, end = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        "Help translate KirinDL",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    Text(
+                        "Contribute or improve a language translation.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.82f),
+                    )
+                }
+                androidx.compose.material3.Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.OpenInNew,
+                    contentDescription = "Open translation website",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+
+        Text(
+            "Suggested",
+            modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                ChoiceRow(
+                    title = "Follow Windows / system",
+                    selected = selectedTag.isBlank(),
+                    onClick = { selectLocale("") },
+                )
+                suggestedLocales.forEach { locale ->
+                    ChoiceRow(
+                        title = DesktopLocale.displayName(locale),
+                        selected = selectedTag.equals(DesktopLocale.tag(locale), ignoreCase = true),
+                        onClick = { selectLocale(DesktopLocale.tag(locale)) },
+                    )
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = controller::saveSettings) { Text("Save locale") }
-            Button(onClick = {
-                controller.updateSettings { it.copy(localeTag = "") }
-                DesktopLocale.apply("")
-                controller.saveSettings()
-            }) { Text("Follow system") }
+
+        Text(
+            "All languages",
+            modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                otherLocales.forEach { locale ->
+                    ChoiceRow(
+                        title = DesktopLocale.displayName(locale),
+                        selected = selectedTag.equals(DesktopLocale.tag(locale), ignoreCase = true),
+                        onClick = { selectLocale(DesktopLocale.tag(locale)) },
+                    )
+                }
+            }
+        }
+
+        Text(
+            "This setting changes locale-sensitive formatting such as dates and numbers. Desktop interface text remains English until translated UI resources are added.",
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        translationError?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
         }
         controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         controller.actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }

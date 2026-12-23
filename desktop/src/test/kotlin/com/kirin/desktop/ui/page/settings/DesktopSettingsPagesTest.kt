@@ -119,6 +119,28 @@ class DesktopSettingsPagesTest {
     }
 
     @Test
+    fun desktopLanguageChoicesMatchAndroidSupportedLocaleList() {
+        assertEquals(47, DesktopLocale.supportedLocales.size)
+        assertEquals(47, DesktopLocale.supportedLanguageTags.toSet().size)
+
+        val englishSuggestions = DesktopLocale.suggestedLocales(
+            listOf(Locale.forLanguageTag("en-AU")),
+        ).map(DesktopLocale::tag)
+        assertEquals(listOf("en-US"), englishSuggestions)
+
+        val traditionalChineseSuggestions = DesktopLocale.suggestedLocales(
+            listOf(Locale.forLanguageTag("zh-TW")),
+        ).map(DesktopLocale::tag)
+        assertEquals(listOf("zh-Hant"), traditionalChineseSuggestions)
+
+        val remaining = DesktopLocale.otherLocales(
+            DesktopLocale.suggestedLocales(listOf(Locale.forLanguageTag("en-AU"))),
+        )
+        assertEquals(46, remaining.size)
+        assertEquals("Follow Windows / system", DesktopLocale.preferenceLabel(""))
+    }
+
+    @Test
     fun localeResolutionFallsBackToSystemWhenUnsetOrInvalid() {
         val system = Locale.forLanguageTag("en-GB")
         assertEquals(system, DesktopLocale.resolve("", system))
