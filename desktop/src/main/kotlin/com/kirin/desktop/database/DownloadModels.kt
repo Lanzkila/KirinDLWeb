@@ -94,7 +94,31 @@ data class DownloadItem(
 enum class DesktopThemeMode { SYSTEM, LIGHT, DARK }
 
 @Serializable
-enum class DesktopAccentPreset { BLUE, CYAN, GREEN, VIOLET, AMBER }
+enum class DesktopAccentPreset {
+    BLUE,
+    CYAN,
+    GREEN,
+    VIOLET,
+    AMBER,
+    FOREST,
+    ORANGE,
+    ROSE,
+    MAGENTA,
+    RED,
+    SLATE,
+    MONOCHROME,
+    SKY,
+    TEAL,
+    MINT,
+    LIME,
+    GOLD,
+    CORAL,
+    PINK,
+    INDIGO,
+    MIDNIGHT,
+    FOLLOW_THEME,
+    CUSTOM,
+}
 
 @Serializable
 data class DesktopSettings(
@@ -137,6 +161,13 @@ data class DesktopSettings(
     val customVideoTitle: String = "",
     val themeMode: DesktopThemeMode = DesktopThemeMode.DARK,
     val accentPreset: DesktopAccentPreset = DesktopAccentPreset.BLUE,
+    val bodyColorPreset: DesktopAccentPreset = DesktopAccentPreset.FOLLOW_THEME,
+    val customLightBodyColorHex: String = "#FFF8F9FC",
+    val customLightAccentColorHex: String = "#FF6750A4",
+    val customDarkBodyColorHex: String = "#FF111318",
+    val customDarkAccentColorHex: String = "#FFD0BCFF",
+    val favoriteBodyColorPreset: DesktopAccentPreset = DesktopAccentPreset.FOLLOW_THEME,
+    val favoriteAccentPreset: DesktopAccentPreset = DesktopAccentPreset.FOLLOW_THEME,
     val localeTag: String = "",
     val rememberPreviousMediaKind: Boolean = true,
 )

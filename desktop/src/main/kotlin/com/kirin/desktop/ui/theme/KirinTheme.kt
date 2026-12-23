@@ -6,25 +6,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.kirin.desktop.data.DesktopAccentPreset
 import com.kirin.desktop.data.DesktopSettings
 import com.kirin.desktop.data.DesktopThemeMode
 
-private data class AccentPalette(
-    val lightPrimary: Color,
-    val lightContainer: Color,
-    val lightOnContainer: Color,
-    val darkPrimary: Color,
-    val darkContainer: Color,
-    val darkOnContainer: Color,
-)
-
-private fun accentPalette(preset: DesktopAccentPreset): AccentPalette = when (preset) {
-    DesktopAccentPreset.BLUE -> AccentPalette(Color(0xFF4059B5), Color(0xFFDDE3FF), Color(0xFF172B60), Color(0xFFB8C7FF), Color(0xFF303D62), Color(0xFFDCE2FF))
-    DesktopAccentPreset.CYAN -> AccentPalette(Color(0xFF006B78), Color(0xFFB8ECF4), Color(0xFF002F36), Color(0xFF83D9E7), Color(0xFF16434A), Color(0xFFD0F5FA))
-    DesktopAccentPreset.GREEN -> AccentPalette(Color(0xFF386A32), Color(0xFFD5EBCB), Color(0xFF102B0D), Color(0xFFA8D49B), Color(0xFF2B4D27), Color(0xFFD7F1CF))
-    DesktopAccentPreset.VIOLET -> AccentPalette(Color(0xFF6650A4), Color(0xFFE9DDFF), Color(0xFF24114F), Color(0xFFD0BCFF), Color(0xFF49376D), Color(0xFFEADDFF))
-    DesktopAccentPreset.AMBER -> AccentPalette(Color(0xFF795900), Color(0xFFFFE2A8), Color(0xFF261A00), Color(0xFFF4C56D), Color(0xFF5A4311), Color(0xFFFFE8B8))
+private fun blend(base: Color, overlay: Color, amount: Float): Color {
+    val fraction = amount.coerceIn(0f, 1f)
+    return Color(
+        red = base.red + (overlay.red - base.red) * fraction,
+        green = base.green + (overlay.green - base.green) * fraction,
+        blue = base.blue + (overlay.blue - base.blue) * fraction,
+        alpha = 1f,
+    )
 }
 
 @Composable
@@ -34,42 +26,48 @@ fun KirinTheme(settings: DesktopSettings = DesktopSettings(), content: @Composab
         DesktopThemeMode.LIGHT -> false
         DesktopThemeMode.DARK -> true
     }
-    val accent = accentPalette(settings.accentPreset)
+    val body = DesktopKirinPalette.bodyColor(settings.bodyColorPreset, settings, dark)
+    val accent = DesktopKirinPalette.accentColor(settings.accentPreset, settings, dark)
+    val onAccent = DesktopKirinPalette.readableOnColor(accent)
+    val surface = if (dark) blend(body, Color.White, 0.055f) else blend(body, Color.White, 0.40f)
+    val surfaceVariant = if (dark) blend(body, Color.White, 0.12f) else blend(body, Color.Black, 0.035f)
+    val accentContainer = if (dark) blend(body, accent, 0.34f) else blend(body, accent, 0.15f)
+    val onAccentContainer = DesktopKirinPalette.readableOnColor(accentContainer)
     val scheme = if (dark) {
         darkColorScheme(
-            primary = accent.darkPrimary,
-            onPrimary = Color(0xFF10203B),
-            primaryContainer = accent.darkContainer,
-            onPrimaryContainer = accent.darkOnContainer,
-            secondary = accent.darkPrimary,
-            onSecondary = Color(0xFF10203B),
-            secondaryContainer = accent.darkContainer,
-            onSecondaryContainer = accent.darkOnContainer,
-            background = Color(0xFF0B1020),
+            primary = accent,
+            onPrimary = onAccent,
+            primaryContainer = accentContainer,
+            onPrimaryContainer = onAccentContainer,
+            secondary = accent,
+            onSecondary = onAccent,
+            secondaryContainer = accentContainer,
+            onSecondaryContainer = onAccentContainer,
+            background = body,
             onBackground = Color(0xFFE6E9F5),
-            surface = Color(0xFF141B2C),
+            surface = surface,
             onSurface = Color(0xFFE6E9F5),
-            surfaceVariant = Color(0xFF252D40),
+            surfaceVariant = surfaceVariant,
             onSurfaceVariant = Color(0xFFB8C1D8),
-            outline = Color(0xFF414B62),
+            outline = blend(surfaceVariant, Color.White, 0.22f),
         )
     } else {
         lightColorScheme(
-            primary = accent.lightPrimary,
-            onPrimary = Color.White,
-            primaryContainer = accent.lightContainer,
-            onPrimaryContainer = accent.lightOnContainer,
-            secondary = accent.lightPrimary,
-            onSecondary = Color.White,
-            secondaryContainer = accent.lightContainer,
-            onSecondaryContainer = accent.lightOnContainer,
-            background = Color(0xFFF7F8FC),
+            primary = accent,
+            onPrimary = onAccent,
+            primaryContainer = accentContainer,
+            onPrimaryContainer = onAccentContainer,
+            secondary = accent,
+            onSecondary = onAccent,
+            secondaryContainer = accentContainer,
+            onSecondaryContainer = onAccentContainer,
+            background = body,
             onBackground = Color(0xFF191B22),
-            surface = Color.White,
+            surface = surface,
             onSurface = Color(0xFF191B22),
-            surfaceVariant = Color(0xFFE8EAF2),
+            surfaceVariant = surfaceVariant,
             onSurfaceVariant = Color(0xFF444752),
-            outline = Color(0xFF777987),
+            outline = blend(surfaceVariant, Color.Black, 0.26f),
         )
     }
     MaterialTheme(colorScheme = scheme, content = content)

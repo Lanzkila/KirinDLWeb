@@ -25,7 +25,7 @@
 [WIP] Match the shared shell and Home: compact navigation rail, grouped full drawer, branded header, quick tools/profile/media input/activity layout and Material 3 tonal surfaces.
 [WIP] Refine Download Center, History, Kirin Search and Saved Sources against their Android layouts, including card hierarchy, status chips, filters, search behavior and responsive desktop adaptation.
 [WIP] Port Android Settings root and distinct preference subpages. Settings root is now an Android-style icon/title/description list; General, Directory, Format, Network and Interface & Interaction are separate destinations.
-[WIP] Port Appearance, Dark Theme, Language, Interface/Interaction, General, Directory, Format, Network/Cookies, Command Templates, Engine Updates, Security, Troubleshooting and About UI with Desktop-appropriate controls.
+[WIP] Port Appearance, Dark Theme, Language, Interface/Interaction, General, Directory, Format, Network/Cookies, Command Templates, Engine Updates, Security, Troubleshooting and About UI. Android KirinDL color presets and custom Light/Dark body/accent settings are being ported.
 [WIP] Port every Android tool surface and its visual states: Batch URL Import, Video Information/detail, Comment Download/detail, Thumbnail Download, Gallery-DL, Playlist/Channel, Subtitle Downloader, Media Converter and More Tools.
 [WIP] Port Android Video List and Hidden Content experiences where the Desktop data/runtime has an equivalent; document any platform-only differences rather than silently omitting them.
 [TODO] Add screenshot-based Windows visual regression checks at compact, standard and wide desktop window sizes; runtime visual inspection is still pending.
