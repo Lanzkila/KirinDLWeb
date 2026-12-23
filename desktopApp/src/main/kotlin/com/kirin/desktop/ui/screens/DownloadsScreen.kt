@@ -15,22 +15,26 @@ import com.kirin.desktop.ui.DesktopAppController
 @Composable
 fun DownloadsScreen(controller: DesktopAppController, records: List<DownloadItem>) {
     val active = records.filter {
-        it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.DOWNLOADING
+        it.status == DownloadStatus.QUEUED ||
+            it.status == DownloadStatus.DOWNLOADING ||
+            it.status == DownloadStatus.PAUSED
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Downloads in progress: " + active.size,
+            "Active and paused downloads: " + active.size,
             style = MaterialTheme.typography.titleMedium,
         )
         if (active.isEmpty()) {
-            EmptyState("The queue is empty. New tasks added from Home will appear here.")
+            EmptyState("No active or paused downloads. New tasks added from Home will appear here.")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(active, key = DownloadItem::id) { item ->
                     DownloadItemCard(
                         item = item,
                         onCancel = { controller.downloads.cancel(item.id) },
+                        onPause = { controller.downloads.pause(item.id) },
+                        onResume = { controller.downloads.resume(item.id) },
                         onRetry = {},
                         onRemove = {},
                         onOpen = {},

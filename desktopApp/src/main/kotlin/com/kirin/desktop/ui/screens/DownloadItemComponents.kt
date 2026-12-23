@@ -29,6 +29,8 @@ fun DownloadItemCard(
     onRetry: () -> Unit,
     onRemove: () -> Unit,
     onOpen: () -> Unit,
+    onPause: () -> Unit = {},
+    onResume: () -> Unit = {},
     showActions: Boolean = true,
 ) {
     Card(
@@ -69,7 +71,10 @@ fun DownloadItemCard(
                 )
             }
 
-            if (item.status == DownloadStatus.DOWNLOADING || item.status == DownloadStatus.QUEUED) {
+            if (item.status == DownloadStatus.DOWNLOADING ||
+                item.status == DownloadStatus.QUEUED ||
+                item.status == DownloadStatus.PAUSED
+            ) {
                 LinearProgressIndicator(
                     progress = (item.progress / 100f).coerceIn(0f, 1f),
                     modifier = Modifier.fillMaxWidth(),
@@ -81,6 +86,7 @@ fun DownloadItemCard(
                         item.speed?.let { append(" · ").append(it) }
                         item.eta?.let { append(" · ETA ").append(it) }
                         if (item.status == DownloadStatus.QUEUED) append(" · Waiting for an engine slot")
+                        if (item.status == DownloadStatus.PAUSED) append(" · Paused; resume continues saved partial data when supported")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -96,6 +102,11 @@ fun DownloadItemCard(
             if (showActions) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (item.status == DownloadStatus.QUEUED || item.status == DownloadStatus.DOWNLOADING) {
+                        OutlinedButton(onClick = onPause) { Text("Pause") }
+                        OutlinedButton(onClick = onCancel) { Text("Cancel") }
+                    }
+                    if (item.status == DownloadStatus.PAUSED) {
+                        Button(onClick = onResume) { Text("Resume") }
                         OutlinedButton(onClick = onCancel) { Text("Cancel") }
                     }
                     if (item.status == DownloadStatus.FAILED || item.status == DownloadStatus.CANCELED) {
@@ -104,7 +115,10 @@ fun DownloadItemCard(
                     if (item.status == DownloadStatus.COMPLETED && item.outputFile != null) {
                         OutlinedButton(onClick = onOpen) { Text("Open file") }
                     }
-                    if (item.status != DownloadStatus.QUEUED && item.status != DownloadStatus.DOWNLOADING) {
+                    if (item.status != DownloadStatus.QUEUED &&
+                        item.status != DownloadStatus.DOWNLOADING &&
+                        item.status != DownloadStatus.PAUSED
+                    ) {
                         OutlinedButton(onClick = onRemove) { Text("Remove") }
                     }
                 }

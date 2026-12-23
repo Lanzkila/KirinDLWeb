@@ -40,12 +40,21 @@ class DesktopStoreTest {
                 kind = MediaKind.VIDEO,
                 status = DownloadStatus.DOWNLOADING,
             )
-            store.saveHistory(listOf(interrupted))
+            val paused = interrupted.copy(
+                id = "paused-task",
+                title = "Paused",
+                status = DownloadStatus.PAUSED,
+                progress = 42f,
+                downloadedBytes = 420L,
+            )
+            store.saveHistory(listOf(interrupted, paused))
 
-            val restored = store.loadHistory().single()
+            val restored = store.loadHistory().associateBy(DownloadItem::id)
 
-            assertEquals(DownloadStatus.FAILED, restored.status)
-            assertTrue(restored.error.orEmpty().contains("interrupted", ignoreCase = true))
+            assertEquals(DownloadStatus.FAILED, restored["interrupted-task"]?.status)
+            assertTrue(restored["interrupted-task"]?.error.orEmpty().contains("interrupted", ignoreCase = true))
+            assertEquals(DownloadStatus.PAUSED, restored["paused-task"]?.status)
+            assertEquals(42f, restored["paused-task"]?.progress)
         } finally {
             directory.toFile().deleteRecursively()
         }

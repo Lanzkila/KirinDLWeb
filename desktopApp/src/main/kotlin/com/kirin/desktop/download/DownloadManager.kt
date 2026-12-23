@@ -15,6 +15,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -30,8 +31,11 @@ class DownloadManager(
 ) {
     private val lock = Any()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val slots = AdjustableSemaphore(store.loadSettings().maxConcurrentDownloads.coerceIn(1, MAX_CONCURRENT_DOWNLOADS))
+    private val slots = AdjustableSemaphore(
+        store.loadSettings().maxConcurrentDownloads.coerceIn(1, MAX_CONCURRENT_DOWNLOADS),
+    )
     private val jobs = ConcurrentHashMap<String, Job>()
+    private val pauseRequests = ConcurrentHashMap.newKeySet<String>()
     private val mutableItems = MutableStateFlow(store.loadHistory())
 
     val items: StateFlow<List<DownloadItem>> = mutableItems
@@ -65,60 +69,7 @@ class DownloadManager(
             store.saveHistory(next)
         }
         recordProcessEvent(item, "queued", DownloadStatus.QUEUED.name.lowercase())
-
-        val job = scope.launch {
-            var startedAtNanos = 0L
-            try {
-                slots.withPermit {
-                    startedAtNanos = System.nanoTime()
-                    recordProcessEvent(item, "started", DownloadStatus.DOWNLOADING.name.lowercase(), startedAtNanos)
-                    updateItem(item.id, true) { it.copy(status = DownloadStatus.DOWNLOADING) }
-                    val result = engine.download(item) { progress ->
-                        applyProgress(item.id, progress)
-                    }
-                    recordProcessEvent(item, "completed", DownloadStatus.COMPLETED.name.lowercase(), startedAtNanos)
-                    updateItem(item.id, true) {
-                        it.copy(
-                            status = DownloadStatus.COMPLETED,
-                            progress = 100f,
-                            outputFile = result.outputFile,
-                            speed = null,
-                            eta = null,
-                            error = null,
-                        )
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                recordProcessEvent(item, "cancelled", DownloadStatus.CANCELED.name.lowercase(), startedAtNanos)
-                updateItem(item.id, true) {
-                    it.copy(
-                        status = DownloadStatus.CANCELED,
-                        speed = null,
-                        eta = null,
-                        error = "Download cancelled.",
-                    )
-                }
-                throw cancelled
-            } catch (error: Exception) {
-                recordProcessEvent(
-                    item,
-                    "failed",
-                    DownloadStatus.FAILED.name.lowercase(),
-                    startedAtNanos,
-                    error::class.simpleName ?: "Exception",
-                )
-                updateItem(item.id, true) {
-                    it.copy(
-                        status = DownloadStatus.FAILED,
-                        speed = null,
-                        eta = null,
-                        error = error.message?.take(1800) ?: "Unknown download error.",
-                    )
-                }
-            }
-        }
-        jobs[item.id] = job
-        job.invokeOnCompletion { jobs.remove(item.id, job) }
+        launchTask(item)
         return item.id
     }
 
@@ -127,12 +78,77 @@ class DownloadManager(
         scope.launch { slots.updateLimit(limit) }
     }
 
-    fun cancel(id: String) {
-        val job = jobs[id]
-        if (job != null) job.cancel()
-        else updateItem(id, true) {
-            it.copy(status = DownloadStatus.CANCELED, error = "Download cancelled.")
+    fun pause(id: String) {
+        var jobToPause: Job? = null
+        synchronized(lock) {
+            val current = mutableItems.value.firstOrNull { it.id == id } ?: return
+            if (current.status != DownloadStatus.QUEUED && current.status != DownloadStatus.DOWNLOADING) return
+            if (!pauseRequests.add(id)) return
+
+            jobToPause = jobs[id]
+            if (jobToPause == null) {
+                pauseRequests.remove(id)
+                finishTaskStoppedLocked(current, 0L, paused = true)
+            }
         }
+        jobToPause?.cancel()
+    }
+
+    fun resume(id: String): Boolean {
+        val itemToResume = synchronized(lock) {
+            val current = mutableItems.value.firstOrNull { it.id == id } ?: return false
+            if (current.status != DownloadStatus.PAUSED) return false
+
+            val resumed = current.copy(
+                status = DownloadStatus.QUEUED,
+                speed = null,
+                eta = null,
+                error = null,
+            )
+            recordProcessEvent(
+                current,
+                "resumed",
+                DownloadStatus.QUEUED.name.lowercase(),
+            )
+            updateItem(id, true) { resumed }
+            resumed
+        }
+        launchTask(itemToResume)
+        return true
+    }
+
+    fun cancel(id: String) {
+        var jobToCancel: Job? = null
+        synchronized(lock) {
+            val current = mutableItems.value.firstOrNull { it.id == id } ?: return
+            if (current.status !in setOf(
+                    DownloadStatus.QUEUED,
+                    DownloadStatus.DOWNLOADING,
+                    DownloadStatus.PAUSED,
+                )
+            ) return
+
+            pauseRequests.remove(id)
+            val activeJob = jobs[id]
+            if (current.status == DownloadStatus.PAUSED || activeJob == null) {
+                recordProcessEvent(
+                    current,
+                    "cancelled",
+                    DownloadStatus.CANCELED.name.lowercase(),
+                )
+                updateItem(id, true) {
+                    it.copy(
+                        status = DownloadStatus.CANCELED,
+                        speed = null,
+                        eta = null,
+                        error = "Download cancelled.",
+                    )
+                }
+            } else {
+                jobToCancel = activeJob
+            }
+        }
+        jobToCancel?.cancel()
     }
 
     fun retry(id: String): String? {
@@ -154,7 +170,9 @@ class DownloadManager(
     fun clearFinished() {
         synchronized(lock) {
             val next = mutableItems.value.filter {
-                it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.DOWNLOADING
+                it.status == DownloadStatus.QUEUED ||
+                    it.status == DownloadStatus.DOWNLOADING ||
+                    it.status == DownloadStatus.PAUSED
             }
             mutableItems.value = next
             store.saveHistory(next)
@@ -164,6 +182,127 @@ class DownloadManager(
     fun close() {
         jobs.values.forEach { it.cancel() }
         scope.cancel()
+    }
+
+    private fun launchTask(item: DownloadItem) {
+        var startedAtNanos = 0L
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                slots.withPermit {
+                    synchronized(lock) {
+                        if (pauseRequests.contains(item.id)) {
+                            throw CancellationException("Download pause requested.")
+                        }
+                        startedAtNanos = System.nanoTime()
+                        recordProcessEvent(
+                            item,
+                            "started",
+                            DownloadStatus.DOWNLOADING.name.lowercase(),
+                            startedAtNanos,
+                        )
+                        updateItem(item.id, true) {
+                            it.copy(
+                                status = DownloadStatus.DOWNLOADING,
+                                error = null,
+                            )
+                        }
+                    }
+
+                    val result = engine.download(item) { progress ->
+                        applyProgress(item.id, progress)
+                    }
+
+                    synchronized(lock) {
+                        if (pauseRequests.contains(item.id)) {
+                            throw CancellationException("Download pause requested.")
+                        }
+                        recordProcessEvent(
+                            item,
+                            "completed",
+                            DownloadStatus.COMPLETED.name.lowercase(),
+                            startedAtNanos,
+                        )
+                        updateItem(item.id, true) {
+                            it.copy(
+                                status = DownloadStatus.COMPLETED,
+                                progress = 100f,
+                                outputFile = result.outputFile,
+                                speed = null,
+                                eta = null,
+                                error = null,
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                synchronized(lock) {
+                    if (pauseRequests.remove(item.id)) {
+                        finishTaskStoppedLocked(item, startedAtNanos, paused = true)
+                    } else {
+                        recordProcessEvent(
+                            item,
+                            "failed",
+                            DownloadStatus.FAILED.name.lowercase(),
+                            startedAtNanos,
+                            error::class.simpleName ?: "Exception",
+                        )
+                        updateItem(item.id, true) {
+                            it.copy(
+                                status = DownloadStatus.FAILED,
+                                speed = null,
+                                eta = null,
+                                error = error.message?.take(1800) ?: "Unknown download error.",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        synchronized(lock) {
+            jobs[item.id] = job
+        }
+        job.invokeOnCompletion { cause ->
+            synchronized(lock) {
+                jobs.remove(item.id, job)
+                if (cause is CancellationException) {
+                    val wasPauseRequested = pauseRequests.remove(item.id)
+                    val current = mutableItems.value.firstOrNull { it.id == item.id }
+                    if (current != null) {
+                        finishTaskStoppedLocked(current, startedAtNanos, paused = wasPauseRequested)
+                    }
+                }
+            }
+        }
+        job.start()
+    }
+
+    private fun finishTaskStoppedLocked(
+        item: DownloadItem,
+        startedAtNanos: Long,
+        paused: Boolean,
+    ) {
+        val current = mutableItems.value.firstOrNull { it.id == item.id } ?: return
+        if (current.status != DownloadStatus.QUEUED && current.status != DownloadStatus.DOWNLOADING) return
+
+        val status = if (paused) DownloadStatus.PAUSED else DownloadStatus.CANCELED
+        val event = if (paused) "paused" else "cancelled"
+        recordProcessEvent(
+            current,
+            event,
+            status.name.lowercase(),
+            startedAtNanos,
+        )
+        updateItem(item.id, true) {
+            it.copy(
+                status = status,
+                speed = null,
+                eta = null,
+                error = if (paused) null else "Download cancelled.",
+            )
+        }
     }
 
     private fun recordProcessEvent(

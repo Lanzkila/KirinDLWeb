@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 enum class MediaKind { VIDEO, AUDIO }
 
 @Serializable
-enum class DownloadStatus { QUEUED, DOWNLOADING, COMPLETED, FAILED, CANCELED }
+enum class DownloadStatus { QUEUED, DOWNLOADING, PAUSED, COMPLETED, FAILED, CANCELED }
 
 @Serializable
 data class MediaFormat(

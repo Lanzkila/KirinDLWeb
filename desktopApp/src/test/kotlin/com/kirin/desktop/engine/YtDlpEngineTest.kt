@@ -68,6 +68,8 @@ class YtDlpEngineTest {
         )
         assertEquals("C:/tools/yt-dlp.exe", args.first())
         assertTrue(args.contains("--format"))
+        assertTrue(args.contains("--continue"))
+        assertTrue(args.contains("--no-overwrites"))
         assertTrue(args.contains("best"))
         assertTrue(args.contains("C:/Users/Test/Downloads/KirinDL"))
         assertFalse(args.any { it.contains("&&") })

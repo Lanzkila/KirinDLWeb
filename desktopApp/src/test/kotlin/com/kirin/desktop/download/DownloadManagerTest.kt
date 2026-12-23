@@ -10,6 +10,8 @@ import com.kirin.desktop.engine.EngineDownloadResult
 import com.kirin.desktop.engine.EngineStatus
 import com.kirin.desktop.diagnostics.ProcessLogStore
 import java.nio.file.Files
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -17,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import java.util.concurrent.atomic.AtomicInteger
 
 class DownloadManagerTest {
     @Test
@@ -56,6 +59,101 @@ class DownloadManagerTest {
         } finally {
             manager.close()
             directory.toFile().deleteRecursively()
+        }
+    }
+
+
+    @Test
+    fun pauseAndResumeKeepsTaskIdentityAndSavedProgress() = runBlocking {
+        val directory = Files.createTempDirectory("kirindl-pause-resume")
+        val processLogs = ProcessLogStore(directory.resolve("logs"))
+        val engine = PauseResumeFakeDesktopEngine()
+        val manager = DownloadManager(
+            store = DesktopStore(directory),
+            engine = engine,
+            processLogs = processLogs,
+        )
+
+        try {
+            val taskId = manager.enqueue(
+                url = "https://example.com/video",
+                info = MediaMetadata(title = "Pause test", originalUrl = "https://example.com/video"),
+                kind = MediaKind.VIDEO,
+                formatId = "best",
+            )
+            assertEquals(taskId, withTimeout(5000) { engine.firstProcessStarted.await() })
+
+            manager.pause(taskId)
+            val paused = withTimeout(5000) {
+                manager.items.first { items ->
+                    items.any { it.id == taskId && it.status == DownloadStatus.PAUSED }
+                }.first { it.id == taskId }
+            }
+            assertEquals(41f, paused.progress)
+            assertEquals(420L, paused.downloadedBytes)
+
+            assertTrue(manager.resume(taskId))
+            val completed = withTimeout(5000) {
+                manager.items.first { items ->
+                    items.any { it.id == taskId && it.status == DownloadStatus.COMPLETED }
+                }.first { it.id == taskId }
+            }
+
+            assertEquals(taskId, completed.id)
+            assertEquals("C:/Downloads/resumed.mp4", completed.outputFile)
+            assertEquals(2, engine.callCount.get())
+            assertEquals(
+                listOf("queued", "started", "paused", "resumed", "started", "completed"),
+                processLogs.readRecent()
+                    .filter { it.taskId == taskId }
+                    .map { it.event },
+            )
+        } finally {
+            manager.close()
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    private class PauseResumeFakeDesktopEngine : DesktopMediaEngine {
+        val firstProcessStarted = CompletableDeferred<String>()
+        val callCount = AtomicInteger()
+
+        override fun checkYtDlp() = EngineStatus(true, version = "test", message = "ready")
+        override fun checkFfmpeg() = EngineStatus(true, version = "test", message = "ready")
+
+        override suspend fun inspect(url: String) = MediaMetadata(
+            title = "Pause test",
+            originalUrl = url,
+        )
+
+        override suspend fun download(
+            item: com.kirin.desktop.data.DownloadItem,
+            onProgress: (DownloadProgress) -> Unit,
+        ): EngineDownloadResult {
+            val call = callCount.incrementAndGet()
+            if (call == 1) {
+                onProgress(
+                    DownloadProgress(
+                        percent = 41f,
+                        downloadedBytes = 420L,
+                        totalBytes = 1000L,
+                        speed = "1 MB/s",
+                        eta = "2s",
+                    ),
+                )
+                firstProcessStarted.complete(item.id)
+                awaitCancellation()
+            }
+            onProgress(
+                DownloadProgress(
+                    percent = 88f,
+                    downloadedBytes = 880L,
+                    totalBytes = 1000L,
+                    speed = "2 MB/s",
+                    eta = "1s",
+                ),
+            )
+            return EngineDownloadResult("C:/Downloads/resumed.mp4")
         }
     }
 

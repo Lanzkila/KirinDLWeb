@@ -33,7 +33,7 @@
 [WIP] Isolate Gallery-DL Python packages and Requests in an application-owned virtual environment.
 [WIP] Add app-managed Python 3.14 installation via the official Python Install Manager, with staged Python/venv/pip validation before activation.
 [WIP] Add bounded structured process logs, interrupted-task recovery events and live configurable download concurrency.
-[TODO] Add download pause/resume with Windows process-control support.
+[WIP] Add download pause/resume by stopping the yt-dlp process tree and resuming saved partial files/fragments.
 [TODO] Add automated tests for queue lifecycle, process cancellation and persistent recovery.
 
 ## Release
