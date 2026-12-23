@@ -9,12 +9,31 @@ import com.kirin.desktop.security.DesktopSecurityStore
 import com.kirin.desktop.ui.locale.DesktopLocale
 import java.nio.file.Files
 import java.util.Locale
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DesktopSettingsPagesTest {
+
+    @Test
+    fun downloadTypePreferenceDefaultsForLegacySettingsAndRoundTrips() {
+        val json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+
+        val legacySettings = json.decodeFromString<DesktopSettings>("{}")
+        assertTrue(legacySettings.rememberPreviousMediaKind)
+
+        val noDefault = legacySettings.copy(rememberPreviousMediaKind = false)
+        val restored = json.decodeFromString<DesktopSettings>(json.encodeToString(noDefault))
+        assertFalse(restored.rememberPreviousMediaKind)
+    }
+
     @Test
     fun saltedPinIsVerifiedAndCorruptRecordCannotLockTheApp() {
         val directory = Files.createTempDirectory("kirin-security-pages")
