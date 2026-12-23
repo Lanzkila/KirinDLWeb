@@ -1,14 +1,25 @@
 package com.kirin.desktop.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -18,8 +29,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.kirin.desktop.comments.CommentDownloadController
 import com.kirin.desktop.ui.page.tools.playlist.PlaylistExtractorController
 import com.kirin.desktop.ui.page.tools.playlist.PlaylistExtractorScreen
@@ -36,6 +51,7 @@ import com.kirin.desktop.cookies.CookieProfilesController
 import com.kirin.desktop.gallery.GalleryDlController
 import com.kirin.desktop.security.DesktopSecurityController
 import com.kirin.desktop.sources.SavedSourcesController
+import com.kirin.desktop.ui.components.NavigationDrawerPanel
 import com.kirin.desktop.ui.components.Sidebar
 import com.kirin.desktop.ui.locale.DesktopLocale
 import com.kirin.desktop.ui.navigation.AppDestination
@@ -104,6 +120,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     }
     val downloadItems by controller.downloads.items.collectAsState()
     var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
+    var drawerOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(controller.settings.localeTag) {
         DesktopLocale.apply(controller.settings.localeTag)
@@ -131,61 +148,142 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     }
 
     KirinTheme(settings = controller.settings) {
-        Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            Sidebar(
-                selectedDestination = selectedDestination,
-                onDestinationSelected = { selectedDestination = it },
-            )
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 32.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(selectedDestination.title, style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground)
-                    Text(selectedDestination.description, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        ) {
+            Row(Modifier.fillMaxSize()) {
+                Sidebar(
+                    selectedDestination = selectedDestination,
+                    onMenuClick = { drawerOpen = true },
+                    onDestinationSelected = { selectedDestination = it },
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 17.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = selectedDestination.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            Text(
+                                text = selectedDestination.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(
+                            onClick = { selectedDestination = AppDestination.KIRIN_SEARCH },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = "Kirin Search",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        IconButton(
+                            onClick = { selectedDestination = AppDestination.DOWNLOADS },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Download,
+                                contentDescription = "Download Center",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(
+                            horizontal = 26.dp,
+                            vertical = 20.dp,
+                        ),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().fillMaxHeight().widthIn(max = 1440.dp),
+                        ) {
+                            when (selectedDestination) {
+                                AppDestination.DASHBOARD -> DashboardScreen(
+                                    controller = controller,
+                                    downloads = downloadItems,
+                                    onNavigate = { selectedDestination = it },
+                                )
+                                AppDestination.DOWNLOADS -> DownloadsScreen(controller, downloadItems)
+                                AppDestination.HISTORY -> HistoryScreen(controller, downloadItems)
+                                AppDestination.COOKIE_PROFILES -> CookieProfilesScreen(cookieProfilesController)
+                                AppDestination.GLOBAL_FEED -> SavedSourcesScreen(
+                                    controller = savedSourcesController,
+                                    downloads = controller.downloads,
+                                    onOpenInGalleryDl = { url ->
+                                        galleryController.updateUrl(url)
+                                        selectedDestination = AppDestination.GALLERY_DL
+                                    },
+                                )
+                                AppDestination.KIRIN_SEARCH -> KirinSearchScreen(
+                                    downloads = controller.downloads,
+                                    onOpenInHome = { url ->
+                                        controller.urlInput = url
+                                        selectedDestination = AppDestination.DASHBOARD
+                                    },
+                                )
+                                AppDestination.BATCH_IMPORT -> BatchUrlImportScreen(controller.downloads)
+                                AppDestination.VIDEO_INFO -> VideoInformationScreen(videoInformationController)
+                                AppDestination.COMMENT_DOWNLOAD -> CommentDownloadScreen(commentDownloadController)
+                                AppDestination.SUBTITLE_DOWNLOADER -> SubtitleDownloaderScreen(subtitleDownloaderController)
+                                AppDestination.PLAYLIST_EXTRACTOR -> PlaylistExtractorScreen(playlistExtractorController)
+                                AppDestination.THUMBNAILS -> ThumbnailScreen()
+                                AppDestination.CONVERTER -> MediaConverterScreen(converterController)
+                                AppDestination.MANGA_CONVERTER -> MangaConverterScreen(mangaConverterController)
+                                AppDestination.COMMAND_TASKS -> CommandTasksScreen(commandTaskController, commandTemplateController)
+                                AppDestination.COMMAND_TEMPLATES -> CommandTemplatesScreen(commandTemplateController)
+                                AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
+                                AppDestination.MANAGED_PYTHON -> ManagedPythonSetupScreen()
+                                AppDestination.TOOLS -> ToolsScreen()
+                                AppDestination.SETTINGS -> SettingsScreen(controller)
+                                AppDestination.APPEARANCE -> AppearanceScreen(controller)
+                                AppDestination.LANGUAGE -> LanguageScreen(controller)
+                                AppDestination.SECURITY -> SecurityScreen(securityController)
+                                AppDestination.TROUBLESHOOTING -> TroubleshootingScreen(controller, securityController)
+                                AppDestination.ABOUT -> AboutScreen()
+                            }
+                        }
+                    }
                 }
-                Box(Modifier.weight(1f)) {
-                    when (selectedDestination) {
-                        AppDestination.DASHBOARD -> DashboardScreen(controller, downloadItems)
-                        AppDestination.DOWNLOADS -> DownloadsScreen(controller, downloadItems)
-                        AppDestination.HISTORY -> HistoryScreen(controller, downloadItems)
-                        AppDestination.COOKIE_PROFILES -> CookieProfilesScreen(cookieProfilesController)
-                        AppDestination.GLOBAL_FEED -> SavedSourcesScreen(
-                            controller = savedSourcesController,
-                            downloads = controller.downloads,
-                            onOpenInGalleryDl = { url ->
-                                galleryController.updateUrl(url)
-                                selectedDestination = AppDestination.GALLERY_DL
+            }
+
+            if (drawerOpen) {
+                Box(
+                    modifier = Modifier.fillMaxSize().zIndex(10f),
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.42f))
+                            .clickable { drawerOpen = false },
+                    )
+                    Surface(
+                        modifier = Modifier.align(Alignment.CenterStart)
+                            .width(360.dp)
+                            .fillMaxHeight()
+                            .shadow(18.dp)
+                            .zIndex(1f),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        NavigationDrawerPanel(
+                            selectedDestination = selectedDestination,
+                            onDestinationSelected = {
+                                selectedDestination = it
+                                drawerOpen = false
                             },
                         )
-                        AppDestination.KIRIN_SEARCH -> KirinSearchScreen(
-                            downloads = controller.downloads,
-                            onOpenInHome = { url ->
-                                controller.urlInput = url
-                                selectedDestination = AppDestination.DASHBOARD
-                            },
-                        )
-                        AppDestination.BATCH_IMPORT -> BatchUrlImportScreen(controller.downloads)
-                        AppDestination.VIDEO_INFO -> VideoInformationScreen(videoInformationController)
-                        AppDestination.COMMENT_DOWNLOAD -> CommentDownloadScreen(commentDownloadController)
-                        AppDestination.SUBTITLE_DOWNLOADER -> SubtitleDownloaderScreen(subtitleDownloaderController)
-                        AppDestination.PLAYLIST_EXTRACTOR -> PlaylistExtractorScreen(playlistExtractorController)
-                        AppDestination.THUMBNAILS -> ThumbnailScreen()
-                        AppDestination.CONVERTER -> MediaConverterScreen(converterController)
-                        AppDestination.MANGA_CONVERTER -> MangaConverterScreen(mangaConverterController)
-                        AppDestination.COMMAND_TASKS -> CommandTasksScreen(commandTaskController, commandTemplateController)
-                        AppDestination.COMMAND_TEMPLATES -> CommandTemplatesScreen(commandTemplateController)
-                        AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
-                        AppDestination.MANAGED_PYTHON -> ManagedPythonSetupScreen()
-                        AppDestination.TOOLS -> ToolsScreen()
-                        AppDestination.SETTINGS -> SettingsScreen(controller)
-                        AppDestination.APPEARANCE -> AppearanceScreen(controller)
-                        AppDestination.LANGUAGE -> LanguageScreen(controller)
-                        AppDestination.SECURITY -> SecurityScreen(securityController)
-                        AppDestination.TROUBLESHOOTING -> TroubleshootingScreen(controller, securityController)
-                        AppDestination.ABOUT -> AboutScreen()
                     }
                 }
             }
