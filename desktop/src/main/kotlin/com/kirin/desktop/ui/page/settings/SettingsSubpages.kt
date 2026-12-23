@@ -1,5 +1,6 @@
 package com.kirin.desktop.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -28,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -44,15 +47,122 @@ import java.awt.datatransfer.StringSelection
 import java.net.URI
 
 @Composable
-fun AppearanceScreen(controller: DesktopAppController) {
+fun AppearanceScreen(
+    controller: DesktopAppController,
+    onNavigateToLanguage: () -> Unit = {},
+) {
     val settings = controller.settings
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Theme mode", style = MaterialTheme.typography.titleLarge)
-                Text("Preview changes immediately. Save to keep them after restarting KirinDL.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Look and feel", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Personalize KirinDL's appearance. Changes preview immediately and can be saved below.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            ),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Preview", style = MaterialTheme.typography.titleMedium)
+                Card(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("KirinDL", style = MaterialTheme.typography.titleLarge)
+                                Text(
+                                    "Media / yt-dlp",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            androidx.compose.material3.Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                            ) {
+                                Text(
+                                    "VIDEO",
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                        Text(
+                            "Sample media title",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            "Ready to add to the download queue",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "Accent preview",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            androidx.compose.material3.Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.primary,
+                            ) {
+                                Text(
+                                    "Download",
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Dark theme", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Choose how KirinDL follows the Windows appearance setting.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 DesktopThemeMode.entries.forEach { mode ->
                     ChoiceRow(
                         title = when (mode) {
@@ -61,39 +171,140 @@ fun AppearanceScreen(controller: DesktopAppController) {
                             DesktopThemeMode.DARK -> "Dark"
                         },
                         selected = settings.themeMode == mode,
-                        onClick = { controller.updateSettings { it.copy(themeMode = mode) } },
-                    )
-                }
-            }
-        }
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Accent color", style = MaterialTheme.typography.titleLarge)
-                DesktopAccentPreset.entries.forEach { preset ->
-                    ChoiceRow(
-                        title = when (preset) {
-                            DesktopAccentPreset.BLUE -> "Ocean blue"
-                            DesktopAccentPreset.CYAN -> "Kirin cyan"
-                            DesktopAccentPreset.GREEN -> "Emerald green"
-                            DesktopAccentPreset.VIOLET -> "Violet"
-                            DesktopAccentPreset.AMBER -> "Warm amber"
+                        onClick = {
+                            controller.updateSettings { it.copy(themeMode = mode) }
                         },
-                        selected = settings.accentPreset == preset,
-                        onClick = { controller.updateSettings { it.copy(accentPreset = preset) } },
                     )
                 }
             }
         }
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("KirinDL Colors", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Select the accent used by buttons, selected navigation items and highlights.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                DesktopAccentPreset.entries.forEach { preset ->
+                    AccentChoiceRow(
+                        preset = preset,
+                        selected = settings.accentPreset == preset,
+                        onClick = {
+                            controller.updateSettings { it.copy(accentPreset = preset) }
+                        },
+                    )
+                }
+            }
+        }
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+        ) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable(onClick = onNavigateToLanguage)
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Language", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        when (settings.localeTag) {
+                            "ms-MY" -> "Bahasa Melayu (Malaysia)"
+                            "id-ID" -> "Bahasa Indonesia"
+                            "en-US" -> "English (United States)"
+                            else -> "Follow Windows / system"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    "›",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = controller::saveSettings) { Text("Save appearance") }
-            Button(onClick = {
-                controller.updateSettings { it.copy(themeMode = DesktopThemeMode.DARK, accentPreset = DesktopAccentPreset.BLUE) }
+            TextButton(onClick = {
+                controller.updateSettings {
+                    it.copy(
+                        themeMode = DesktopThemeMode.SYSTEM,
+                        accentPreset = DesktopAccentPreset.BLUE,
+                    )
+                }
                 controller.saveSettings()
-            }) { Text("Reset appearance") }
+            }) {
+                Text("Reset appearance")
+            }
         }
-        controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        controller.actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        controller.errorMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
+        controller.actionMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun AccentChoiceRow(
+    preset: DesktopAccentPreset,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = when (preset) {
+        DesktopAccentPreset.BLUE -> "Ocean blue"
+        DesktopAccentPreset.CYAN -> "Kirin cyan"
+        DesktopAccentPreset.GREEN -> "Emerald green"
+        DesktopAccentPreset.VIOLET -> "Violet"
+        DesktopAccentPreset.AMBER -> "Warm amber"
+    }
+    val swatch = when (preset) {
+        DesktopAccentPreset.BLUE -> androidx.compose.ui.graphics.Color(0xFF4059B5)
+        DesktopAccentPreset.CYAN -> androidx.compose.ui.graphics.Color(0xFF006B78)
+        DesktopAccentPreset.GREEN -> androidx.compose.ui.graphics.Color(0xFF386A32)
+        DesktopAccentPreset.VIOLET -> androidx.compose.ui.graphics.Color(0xFF6650A4)
+        DesktopAccentPreset.AMBER -> androidx.compose.ui.graphics.Color(0xFF795900)
+    }
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.size(24.dp),
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = swatch,
+        ) {}
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (selected) "Selected accent" else "Use this accent",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        RadioButton(selected = selected, onClick = onClick)
     }
 }
 

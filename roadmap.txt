@@ -20,8 +20,15 @@
 
 ## Android-to-Desktop port
 [DONE] Align desktop source folders with KirinDL Android task grouping while retaining the desktop-owned `com.kirin.desktop` namespace.
-[WIP] Match the KirinDL Android visual design on Desktop: compact navigation rail, grouped full drawer, Android-style Home quick tools/profile/media input/activity layout, and Material 3 surface hierarchy.
-[WIP] Refine Download Center, Kirin Search and Settings visual parity with Android tonal surfaces, status metrics, grouped filters and preference-section hierarchy; Windows runtime visual inspection remains pending.
+[WIP] Use Lanzkila/KirinDL as the visual source of truth for every Desktop screen; preserve Android colors, typography, shapes, spacing, icon style, hierarchy, component states and navigation flow.
+[WIP] Complete a screen-by-screen parity inventory covering Android destinations, nested Settings pages, tools, dialogs, empty/loading/error states and responsive behavior before marking the port complete.
+[WIP] Match the shared shell and Home: compact navigation rail, grouped full drawer, branded header, quick tools/profile/media input/activity layout and Material 3 tonal surfaces.
+[WIP] Refine Download Center, History, Kirin Search and Saved Sources against their Android layouts, including card hierarchy, status chips, filters, search behavior and responsive desktop adaptation.
+[WIP] Port the Android Settings root and each preference subpage as distinct Desktop flows; do not flatten Android preference navigation into unrelated generic cards.
+[WIP] Port Appearance, Dark Theme, Language, Interface/Interaction, General, Directory, Format, Network/Cookies, Command Templates, Engine Updates, Security, Troubleshooting and About UI with Desktop-appropriate controls.
+[WIP] Port every Android tool surface and its visual states: Batch URL Import, Video Information/detail, Comment Download/detail, Thumbnail Download, Gallery-DL, Playlist/Channel, Subtitle Downloader, Media Converter and More Tools.
+[WIP] Port Android Video List and Hidden Content experiences where the Desktop data/runtime has an equivalent; document any platform-only differences rather than silently omitting them.
+[TODO] Add screenshot-based Windows visual regression checks at compact, standard and wide desktop window sizes; runtime visual inspection is still pending.
 [WIP] Port the Android home workflow, URL preflight, media metadata and format model.
 [WIP] Complete parity tests for desktop yt-dlp execution, download queue, progress, cancellation, bounded network retry and process recovery.
 [WIP] Complete migration and persistence tests for desktop settings, download history and per-task download-profile snapshots.

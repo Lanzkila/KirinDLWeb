@@ -249,7 +249,9 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                                 AppDestination.MANAGED_PYTHON -> ManagedPythonSetupScreen()
                                 AppDestination.TOOLS -> ToolsScreen()
                                 AppDestination.SETTINGS -> SettingsScreen(controller)
-                                AppDestination.APPEARANCE -> AppearanceScreen(controller)
+                                AppDestination.APPEARANCE -> AppearanceScreen(controller) {
+                                    selectedDestination = AppDestination.LANGUAGE
+                                }
                                 AppDestination.LANGUAGE -> LanguageScreen(controller)
                                 AppDestination.SECURITY -> SecurityScreen(securityController)
                                 AppDestination.TROUBLESHOOTING -> TroubleshootingScreen(controller, securityController)
