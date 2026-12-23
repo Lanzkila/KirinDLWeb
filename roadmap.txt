@@ -20,6 +20,7 @@
 [WIP] Add persistent desktop settings and download history.
 [WIP] Port YouTube thumbnail URL parsing, max-resolution fallback, JPG/PNG/WebP export and Windows-safe naming.
 [WIP] Port Android Media Converter presets, container/codec choices, batch file processing, trim, metadata, subtitles and progress.
+[WIP] Port Manga Converter ZIP/CBZ repacking and PDF generation with safe archive handling, natural sorting and ComicInfo.xml.
 [WIP] Port Gallery-DL Codeberg updater, isolated Python runtime, extractor inspection, diagnostics and download execution.
 [WIP] Port Gallery-DL config, cookies, cache, export filters, history and safe [Site]/[Gallery] exports.
 [WIP] Port Kirin Search YouTube/Bilibili discovery, content filters, sorting, results queue, recent-search history and favourites.

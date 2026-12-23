@@ -29,6 +29,8 @@ import com.kirin.desktop.sources.SavedSourcesController
 import com.kirin.desktop.ui.components.Sidebar
 import com.kirin.desktop.ui.locale.DesktopLocale
 import com.kirin.desktop.ui.navigation.AppDestination
+import com.kirin.desktop.ui.page.tools.mangaconverter.MangaConverterController
+import com.kirin.desktop.ui.page.tools.mangaconverter.MangaConverterScreen
 import com.kirin.desktop.ui.screens.AboutScreen
 import com.kirin.desktop.ui.screens.AppearanceScreen
 import com.kirin.desktop.ui.screens.BatchUrlImportScreen
@@ -67,6 +69,7 @@ fun KirinDLApp() {
 private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     val controller = remember { DesktopAppController() }
     val converterController = remember { MediaConverterController() }
+    val mangaConverterController = remember { MangaConverterController() }
     val galleryController = remember { GalleryDlController() }
     val videoInformationController = remember { VideoInformationController() }
     val commentDownloadController = remember { CommentDownloadController() }
@@ -80,12 +83,13 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     }
 
     DisposableEffect(
-        controller, converterController, galleryController, videoInformationController,
+        controller, converterController, mangaConverterController, galleryController, videoInformationController,
         commentDownloadController, savedSourcesController, cookieProfilesController,
     ) {
         onDispose {
             controller.close()
             converterController.close()
+            mangaConverterController.close()
             galleryController.close()
             videoInformationController.close()
             commentDownloadController.close()
@@ -136,6 +140,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                         AppDestination.COMMENT_DOWNLOAD -> CommentDownloadScreen(commentDownloadController)
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
+                        AppDestination.MANGA_CONVERTER -> MangaConverterScreen(mangaConverterController)
                         AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
                         AppDestination.MANAGED_PYTHON -> ManagedPythonSetupScreen()
                         AppDestination.TOOLS -> ToolsScreen()

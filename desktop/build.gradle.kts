@@ -20,6 +20,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.apache.pdfbox)
+    implementation(libs.imageio.webp)
     testImplementation(kotlin("test"))
 }
 

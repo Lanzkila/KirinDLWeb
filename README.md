@@ -10,7 +10,7 @@ This desktop edition continues the KirinDL fork lineage. Original upstream copyr
 
 ## Current desktop modules
 
-- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Global Feed, Cookie Profiles, Batch URL Import, Video Information, Comment Download, Thumbnails, Media Converter, Gallery-DL, More Tools and Settings.
+- Material 3 desktop shell: Home, Downloads, History, Kirin Search, Global Feed, Cookie Profiles, Batch URL Import, Video Information, Comment Download, Thumbnails, Media Converter, Manga Converter, Gallery-DL, More Tools and Settings.
 - Kirin Search discovery for YouTube and Bilibili, including Video / Original audio filters, relevance / latest / views sorting, paginated results, recent searches and favourites.
 - Global Feed saves and browses YouTube channels/playlists, YT Music collections, Bilibili spaces/collections and gallery sources. It includes pin/order controls, a 30-minute fresh cache and seven-day stale-cache recovery.
 - Cookie Profiles imports and validates Netscape jars, stores each profile separately, supports activation/rename/export/delete, and injects the active jar into yt-dlp metadata, search, comments and collection requests. Cookie values are not encrypted; the files are stored as plaintext under the current Windows user profile.
@@ -22,7 +22,8 @@ This desktop edition continues the KirinDL fork lineage. Original upstream copyr
 - Video/audio download queue with progress, cancellation, retry and persistent history.
 - Thumbnail preview and export as JPG, PNG or WebP.
 - Local media conversion using FFmpeg with Android-derived presets, codecs, containers, trim, bitrate, resolution, FPS, metadata and subtitle controls.
-- Gallery-DL Codeberg updater, isolated Python venv, URL inspection, extractor diagnostics, config, cookies, cache, export filters and sandboxed downloads.
+- Manga Converter supports ZIP → CBZ, CBZ → ZIP, ZIP → PDF and CBZ → PDF with natural page sorting, junk-file removal and optional ComicInfo.xml.
+- Gallery-DL Codeberg updater, isolated Python venv, URL inspection, extractor diagnostics, config, cookies, cache, export filters, history and sandboxed downloads.
 
 Dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
 
@@ -48,14 +49,15 @@ Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Se
 
 ## Data locations
 
-- Settings, downloads and history: %LOCALAPPDATA%\KirinDL
-- Kirin Search history and UI state: %LOCALAPPDATA%\KirinDL\kirin-search
-- Saved Video Information: %LOCALAPPDATA%\KirinDL\video-information.json
-- Saved Comment Sets: %LOCALAPPDATA%\KirinDL\comment-sets.json
-- Downloads: %USERPROFILE%\Downloads\KirinDL
-- Thumbnails: %USERPROFILE%\Downloads\KirinDL\Thumbnails
-- Converted media: %USERPROFILE%\Downloads\KirinDL\Media Converter
-- Gallery-DL engine, config, cookies and cache: %LOCALAPPDATA%\KirinDL
+- Settings, downloads and history: %LOCALAPPDATA%\\KirinDL
+- Kirin Search history and UI state: %LOCALAPPDATA%\\KirinDL\\kirin-search
+- Saved Video Information: %LOCALAPPDATA%\\KirinDL\\video-information.json
+- Saved Comment Sets: %LOCALAPPDATA%\\KirinDL\\comment-sets.json
+- Downloads: %USERPROFILE%\\Downloads\\KirinDL
+- Thumbnails: %USERPROFILE%\\Downloads\\KirinDL\\Thumbnails
+- Converted media: %USERPROFILE%\\Downloads\\KirinDL\\Media Converter
+- Manga output: %USERPROFILE%\\Downloads\\KirinDL\\Manga Converter
+- Gallery-DL engine, config, cookies and cache: %LOCALAPPDATA%\\KirinDL
 
 ## Licensing
 
