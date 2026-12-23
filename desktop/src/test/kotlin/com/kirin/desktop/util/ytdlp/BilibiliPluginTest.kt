@@ -42,7 +42,7 @@ class BilibiliPluginTest {
             val installer = BilibiliPlugin(directory) { null }
             val error = runCatching { installer.install() }.exceptionOrNull()
             assertTrue(error is IllegalStateException)
-            assertTrue(error?.message.orEmpty().contains("plugin is missing"))
+            assertTrue(error.message.orEmpty().contains("plugin is missing"))
         } finally {
             directory.toFile().deleteRecursively()
         }

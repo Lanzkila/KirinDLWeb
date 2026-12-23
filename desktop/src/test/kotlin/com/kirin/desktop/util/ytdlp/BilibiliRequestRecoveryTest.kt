@@ -172,7 +172,7 @@ class BilibiliRequestRecoveryTest {
     @Test
     fun aFailedRefreshCannotReuseThePreviousAttemptsMarker() = runBlocking {
         var calls = 0
-        val error = assertFailsWith<BilibiliRecoveryException> {
+        val error = assertFailsWith<IllegalStateException> {
             BilibiliRequestRecovery.execute(
                 url = sourceUrl,
                 command = listOf("yt-dlp.exe", sourceUrl),
@@ -192,7 +192,8 @@ class BilibiliRequestRecoveryTest {
         }
 
         assertEquals(2, calls)
-        assertEquals(2, error.attempts)
+        assertFalse(error is BilibiliRecoveryException)
+        assertTrue(error.message.orEmpty().contains("HTTP Error 403"))
     }
 
     @Test

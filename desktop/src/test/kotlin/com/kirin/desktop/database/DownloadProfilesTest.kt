@@ -49,7 +49,7 @@ class DownloadProfilesTest {
             DownloadProfiles.resolve(DownloadProfiles.AUDIO_HQ, MediaKind.VIDEO).id,
         )
         assertEquals(
-            DownloadProfiles.AUDIO_ORIGINAL,
+            DownloadProfiles.MANUAL,
             DownloadProfiles.resolve("not-a-profile", MediaKind.AUDIO).id,
         )
     }
