@@ -342,6 +342,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             "--progress-template",
             "download:KIRIN_PROGRESS:%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
             "--no-overwrites",
+            "--part",
             "--continue",
             "--no-playlist",
             "--windows-filenames",

@@ -95,7 +95,7 @@ class DownloadManager(
     }
 
     fun resume(id: String): Boolean {
-        val itemToResume = synchronized(lock) {
+        synchronized(lock) {
             val current = mutableItems.value.firstOrNull { it.id == id } ?: return false
             if (current.status != DownloadStatus.PAUSED) return false
 
@@ -111,9 +111,8 @@ class DownloadManager(
                 DownloadStatus.QUEUED.name.lowercase(),
             )
             updateItem(id, true) { resumed }
-            resumed
+            launchTask(resumed)
         }
-        launchTask(itemToResume)
         return true
     }
 
