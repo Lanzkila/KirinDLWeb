@@ -141,6 +141,12 @@ object DownloadProfiles {
     fun defaultFor(kind: MediaKind): DownloadProfilePreset =
         builtIns.first { it.id == MANUAL && it.kind == kind }
 
+    fun customSlotLabel(slotId: String): String {
+        val index = customSlotIds.indexOf(slotId)
+        require(index >= 0) { "Unknown custom profile slot." }
+        return "Custom Slot " + (index + 1)
+    }
+
     fun resolve(
         profileId: String?,
         kind: MediaKind,
