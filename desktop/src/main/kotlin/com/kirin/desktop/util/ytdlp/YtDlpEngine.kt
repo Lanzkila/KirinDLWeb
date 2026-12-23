@@ -625,6 +625,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         val profile = DownloadProfiles.resolve(
             item.profileId ?: settings.selectedDownloadProfileId,
             item.kind,
+            settings.customDownloadProfiles,
         )
         val hasSubtitles = settings.downloadSubtitles &&
             (settings.manualSubtitles || settings.automaticSubtitles)
