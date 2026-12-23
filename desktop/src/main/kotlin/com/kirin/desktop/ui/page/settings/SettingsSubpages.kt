@@ -64,7 +64,7 @@ fun AppearanceScreen(
     controller: DesktopAppController,
     onNavigateToLanguage: () -> Unit = {},
     onNavigateToDarkTheme: () -> Unit = {},
-)
+) {
     val settings = controller.settings
     val darkPreview = when (settings.themeMode) {
         DesktopThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()

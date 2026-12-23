@@ -245,6 +245,7 @@ fun NavigationDrawerPanel(
             destinations = listOf(
                 AppDestination.SETTINGS,
                 AppDestination.APPEARANCE,
+                AppDestination.DARK_THEME,
                 AppDestination.LANGUAGE,
                 AppDestination.SECURITY,
                 AppDestination.TROUBLESHOOTING,
