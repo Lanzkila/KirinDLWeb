@@ -628,6 +628,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         )
         val hasSubtitles = settings.downloadSubtitles &&
             (settings.manualSubtitles || settings.automaticSubtitles)
+        val subtitleFormat = settings.subtitleOutputFormat.trim().lowercase(Locale.ROOT)
         val embedSubtitles = hasSubtitles && settings.embedSubtitles && item.kind == MediaKind.VIDEO
         val embedMetadata = settings.embedMetadataOverride ?: profile.embedMetadata
         val embedThumbnail = settings.embedThumbnailOverride ?: profile.embedThumbnail
@@ -638,7 +639,11 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             settings.splitByChapter ||
             settings.sponsorBlockEnabled ||
             settings.saveThumbnails ||
-            settings.embedThumbnailOverride == true
+            settings.mergeAudioStreams ||
+            settings.embedMetadataOverride == true ||
+            settings.embedThumbnailOverride == true ||
+            settings.embedChaptersOverride == true ||
+            (hasSubtitles && subtitleFormat != "original")
 
         if (requiresFfmpeg && ffmpegExecutable.isNullOrBlank()) {
             throw IllegalStateException(
@@ -648,13 +653,15 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         require(!settings.embedSubtitles || settings.downloadSubtitles) {
             "Enable Download subtitles before embedding subtitle tracks."
         }
+        require(!settings.embedSubtitles || settings.manualSubtitles || settings.automaticSubtitles) {
+            "Enable manual or automatic subtitles before embedding them."
+        }
         require(!hasSubtitles || settings.subtitleLanguages.isNotBlank()) {
             "Enter a subtitle language or yt-dlp language pattern."
         }
-        require(
-            settings.subtitleOutputFormat.lowercase(Locale.ROOT) in
-                setOf("original", "srt", "vtt", "ass", "lrc"),
-        ) { "Subtitle output must be original, srt, vtt, ass or lrc." }
+        require(subtitleFormat in setOf("original", "srt", "vtt", "ass", "lrc")) {
+            "Subtitle output must be original, srt, vtt, ass or lrc."
+        }
 
         val selectedFormat = item.formatId?.takeIf(String::isNotBlank)
         val selector = selectedFormat ?: profile.formatSelector
@@ -719,11 +726,11 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 args += listOf("--extractor-args", "youtube:skip=translated_subs")
             }
             args += listOf("--sub-langs", settings.subtitleLanguages.trim())
-            if (settings.manualSubtitles) args += "--write-subs"
-            if (settings.automaticSubtitles) args += "--write-auto-subs"
-            if (settings.subtitleOutputFormat != "original") {
-                args += listOf("--convert-subs", settings.subtitleOutputFormat)
+            if (settings.manualSubtitles && (!embedSubtitles || settings.keepSubtitleFiles)) {
+                args += "--write-subs"
             }
+            if (settings.automaticSubtitles) args += "--write-auto-subs"
+            if (subtitleFormat != "original") args += listOf("--convert-subs", subtitleFormat)
             if (embedSubtitles) args += "--embed-subs"
         }
 
@@ -772,10 +779,6 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         } else if (settings.saveThumbnails) {
             args += listOf("--write-thumbnail", "--convert-thumbnails", "png")
         }
-        if (settings.embedThumbnailOverride == true && ffmpegExecutable != null && !embedThumbnail) {
-            args += "--embed-thumbnail"
-        }
-
         args += validateMediaUrl(item.url)
         return YtDlpNetworkArguments.applyDownload(args, settings, aria2Executable)
     }
