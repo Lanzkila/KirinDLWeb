@@ -1,6 +1,7 @@
 package com.kirin.desktop.settings
 
 import com.kirin.desktop.data.DesktopSettings
+import com.kirin.desktop.data.DesktopAccentPreset
 import com.kirin.desktop.diagnostics.DesktopDiagnostics
 import com.kirin.desktop.engine.EngineStatus
 import com.kirin.desktop.security.DesktopSecurityController
