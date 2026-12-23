@@ -18,7 +18,7 @@ class AppDestinationTest {
     fun desktopNavigationContainsExpectedSections() {
         assertEquals(
             listOf(
-                "Home", "Downloads", "History", "Kirin Search", "Global Feed", "Cookie Profiles", "Batch URL Import", "Video Information", "Comment Download", "Thumbnails",
+                "Home", "Downloads", "History", "Kirin Search", "Global Feed", "Cookie Profiles", "Batch URL Import", "Video Information", "Comment Download", "Subtitle Downloader", "Thumbnails",
                 "Media Converter", "Manga Converter", "Custom Commands", "Command Templates", "Gallery-DL", "Python Runtime", "More Tools", "Settings", "Appearance", "Language & Locale", "Security", "Troubleshooting", "About",
             ),
             AppDestination.entries.map(AppDestination::title),

@@ -110,5 +110,67 @@ class YtDlpEngineTest {
             )
         }
     }
+    @Test
+    fun parsesManualAndAutomaticSubtitleLanguages() {
+        val parsed = engine().parseSubtitleLanguages(
+            """{
+                "subtitles":{"ja":[{}],"en":[{}]},
+                "automatic_captions":{"en":[{}],"fr":[{}]}
+            }""",
+        )
+
+        assertEquals(listOf("en", "ja"), parsed.manual)
+        assertEquals(listOf("en", "fr"), parsed.automatic)
+        assertEquals(listOf("en", "fr", "ja"), parsed.all)
+    }
+
+    @Test
+    fun subtitleArgumentsRespectManualAutoAndOutputFormatOptions() {
+        val args = engine().buildSubtitleArguments(
+            executable = "C:/Tools/yt-dlp.exe",
+            url = "https://example.com/watch/1",
+            outputDirectory = "C:/Users/Test/Downloads/KirinDL/Subtitles",
+            language = "en.*",
+            includeManual = true,
+            includeAutomatic = false,
+            outputFormat = "srt",
+        )
+
+        assertTrue(args.contains("--skip-download"))
+        assertTrue(args.contains("--write-subs"))
+        assertFalse(args.contains("--write-auto-subs"))
+        assertTrue(args.contains("--sub-langs"))
+        assertTrue(args.contains("en.*"))
+        assertTrue(args.contains("--convert-subs"))
+        assertTrue(args.contains("srt"))
+        assertEquals("https://example.com/watch/1", args.last())
+        assertFalse(args.any { it.contains("&&") })
+    }
+
+    @Test
+    fun subtitleArgumentsRejectNoSourceOrUnsupportedFormat() {
+        assertFailsWith<IllegalArgumentException> {
+            engine().buildSubtitleArguments(
+                executable = "yt-dlp.exe",
+                url = "https://example.com/watch/1",
+                outputDirectory = "C:/Downloads/Subtitles",
+                language = "en",
+                includeManual = false,
+                includeAutomatic = false,
+                outputFormat = "srt",
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            engine().buildSubtitleArguments(
+                executable = "yt-dlp.exe",
+                url = "https://example.com/watch/1",
+                outputDirectory = "C:/Downloads/Subtitles",
+                language = "en",
+                includeManual = true,
+                includeAutomatic = false,
+                outputFormat = "txt",
+            )
+        }
+    }
 }
 

@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.comments.CommentDownloadController
+import com.kirin.desktop.ui.page.tools.subtitles.SubtitleDownloaderController
+import com.kirin.desktop.ui.page.tools.subtitles.SubtitleDownloaderScreen
 import com.kirin.desktop.ui.page.command.CommandTaskController
 import com.kirin.desktop.ui.page.command.CustomCommandExecutor
 import com.kirin.desktop.engine.DownloadProgress
@@ -82,6 +84,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     val savedSourcesController = remember { SavedSourcesController() }
     val cookieProfilesController = remember { CookieProfilesController() }
     val commandTemplateController = remember { CommandTemplateController() }
+    val subtitleDownloaderController = remember { SubtitleDownloaderController() }
     val commandTaskExecutor = remember(controller) {
         CustomCommandExecutor { urls: List<String>,
             templateText: String,
@@ -104,7 +107,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     DisposableEffect(
         controller, converterController, mangaConverterController, galleryController, videoInformationController,
         commentDownloadController, savedSourcesController, cookieProfilesController,
-        commandTemplateController, commandTaskController,
+        commandTemplateController, commandTaskController, subtitleDownloaderController,
     ) {
         onDispose {
             controller.close()
@@ -117,6 +120,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
             cookieProfilesController.close()
             commandTemplateController.close()
             commandTaskController.close()
+            subtitleDownloaderController.close()
         }
     }
 
@@ -160,6 +164,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                         AppDestination.BATCH_IMPORT -> BatchUrlImportScreen(controller.downloads)
                         AppDestination.VIDEO_INFO -> VideoInformationScreen(videoInformationController)
                         AppDestination.COMMENT_DOWNLOAD -> CommentDownloadScreen(commentDownloadController)
+                        AppDestination.SUBTITLE_DOWNLOADER -> SubtitleDownloaderScreen(subtitleDownloaderController)
                         AppDestination.THUMBNAILS -> ThumbnailScreen()
                         AppDestination.CONVERTER -> MediaConverterScreen(converterController)
                         AppDestination.MANGA_CONVERTER -> MangaConverterScreen(mangaConverterController)

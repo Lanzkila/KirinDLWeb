@@ -50,6 +50,14 @@ data class DownloadProgress(
 
 data class EngineDownloadResult(val outputFile: String?)
 
+data class SubtitleLanguages(
+    val manual: List<String>,
+    val automatic: List<String>,
+) {
+    val all: List<String>
+        get() = (manual + automatic).distinct().sorted()
+}
+
 interface DesktopMediaEngine {
     fun checkYtDlp(): EngineStatus
     fun checkFfmpeg(): EngineStatus
@@ -280,6 +288,176 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             )
         }
         return EngineDownloadResult(processResult.outputFile)
+    }
+
+
+    suspend fun fetchSubtitleLanguages(url: String): SubtitleLanguages {
+        val validUrl = validateMediaUrl(url)
+        val executable = resolveExecutable(
+            store.loadSettings().ytDlpExecutable,
+            listOf("yt-dlp.exe", "yt-dlp"),
+        ) ?: throw IllegalStateException(
+            "yt-dlp was not found. Add yt-dlp.exe to runtime/tools or set its path in Settings.",
+        )
+        val result = runCapture(
+            listOf(
+                executable,
+                "--ignore-config",
+                "--no-warnings",
+                "--no-progress",
+                "--skip-download",
+                "--dump-single-json",
+                "--no-playlist",
+                validUrl,
+            ),
+            timeoutSeconds = 120,
+            recoveryUrl = validUrl,
+        )
+        if (result.exitCode != 0) {
+            throw IllegalStateException(
+                formatFailure(
+                    validUrl,
+                    result.stderr.ifBlank { result.stdout },
+                    "yt-dlp could not inspect subtitle tracks for this URL.",
+                    store.loadSettings().useCookieProfiles,
+                ),
+            )
+        }
+        return parseSubtitleLanguages(result.stdout)
+    }
+
+    internal fun parseSubtitleLanguages(output: String): SubtitleLanguages {
+        val root = json.parseToJsonElement(output).jsonObject
+        fun languageKeys(key: String): List<String> =
+            runCatching { root[key]?.jsonObject?.keys?.toList().orEmpty() }
+                .getOrDefault(emptyList())
+                .filter(String::isNotBlank)
+                .sorted()
+
+        return SubtitleLanguages(
+            manual = languageKeys("subtitles"),
+            automatic = languageKeys("automatic_captions"),
+        )
+    }
+
+    suspend fun downloadSubtitlesOnly(
+        url: String,
+        language: String,
+        includeManual: Boolean,
+        includeAutomatic: Boolean,
+        outputFormat: String,
+        onProgress: (DownloadProgress) -> Unit = {},
+        onOutputLine: (String) -> Unit = {},
+    ): String {
+        val validUrl = validateMediaUrl(url)
+        require(includeManual || includeAutomatic) {
+            "Choose manual/original subtitles, automatic subtitles, or both."
+        }
+        require(language.isNotBlank() && language.length <= MAX_SUBTITLE_LANGUAGE_PATTERN_LENGTH) {
+            "Enter a valid subtitle language or yt-dlp language pattern."
+        }
+        val settings = store.loadSettings()
+        val executable = resolveExecutable(
+            settings.ytDlpExecutable,
+            listOf("yt-dlp.exe", "yt-dlp"),
+        ) ?: throw IllegalStateException(
+            "yt-dlp was not found. Add yt-dlp.exe to runtime/tools or set its path in Settings.",
+        )
+        require(outputFormat.lowercase(Locale.ROOT) in SUPPORTED_SUBTITLE_FORMATS) {
+            "Choose Original, SRT, VTT, ASS or LRC subtitle output."
+        }
+        val rootDirectory = Path.of(
+            settings.outputDirectory.ifBlank { AppPaths.defaultDownloadDirectory().toString() },
+        ).toAbsolutePath().normalize()
+        val outputDirectory = rootDirectory.resolve("Subtitles")
+        Files.createDirectories(outputDirectory)
+        if (!Files.isDirectory(outputDirectory) || !Files.isWritable(outputDirectory)) {
+            throw IllegalStateException("The subtitle output folder is not writable: $outputDirectory")
+        }
+
+        val result = runStreaming(
+            command = buildSubtitleArguments(
+                executable = executable,
+                url = validUrl,
+                outputDirectory = outputDirectory.toString(),
+                language = language.trim(),
+                includeManual = includeManual,
+                includeAutomatic = includeAutomatic,
+                outputFormat = outputFormat,
+            ),
+            recoveryUrl = validUrl,
+            onProgress = onProgress,
+            onOutputLine = onOutputLine,
+        )
+        if (result.exitCode != 0) {
+            throw IllegalStateException(
+                formatFailure(
+                    validUrl,
+                    result.output,
+                    "yt-dlp could not download the selected subtitles.",
+                    settings.useCookieProfiles,
+                ),
+            )
+        }
+        return outputDirectory.toString()
+    }
+
+    internal fun buildSubtitleArguments(
+        executable: String,
+        url: String,
+        outputDirectory: String,
+        language: String,
+        includeManual: Boolean,
+        includeAutomatic: Boolean,
+        outputFormat: String,
+    ): List<String> {
+        val validUrl = validateMediaUrl(url)
+        require(includeManual || includeAutomatic) {
+            "Choose manual/original subtitles, automatic subtitles, or both."
+        }
+        require(language.isNotBlank() && language.length <= MAX_SUBTITLE_LANGUAGE_PATTERN_LENGTH) {
+            "Enter a valid subtitle language or yt-dlp language pattern."
+        }
+        val normalizedFormat = outputFormat.lowercase(Locale.ROOT)
+        require(normalizedFormat in SUPPORTED_SUBTITLE_FORMATS) {
+            "Unsupported subtitle output format."
+        }
+        require(outputDirectory.isNotBlank()) { "Subtitle output folder is required." }
+
+        return buildList {
+            addAll(
+                listOf(
+                    executable,
+                    "--ignore-config",
+                    "--newline",
+                    "--progress",
+                    "--progress-template",
+                    "download:KIRIN_PROGRESS:%(progress._percent_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+                    "--skip-download",
+                ),
+            )
+            if (includeManual) add("--write-subs")
+            if (includeAutomatic) add("--write-auto-subs")
+            addAll(listOf("--sub-langs", language))
+            if (normalizedFormat != "original") {
+                addAll(listOf("--convert-subs", normalizedFormat))
+            }
+            addAll(
+                listOf(
+                    "--windows-filenames",
+                    "--paths",
+                    outputDirectory,
+                    "--output",
+                    "%(title).180B [%(id)s].%(ext)s",
+                    "--no-playlist",
+                    "--retries",
+                    "3",
+                    "--socket-timeout",
+                    "20",
+                    validUrl,
+                ),
+            )
+        }
     }
 
     suspend fun executeCustomCommand(
@@ -775,6 +953,8 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         const val READER_JOIN_MILLIS = 5_000L
         const val MAX_RECOVERY_DIAGNOSTIC_CHARS = 64 * 1024
         const val MAX_CUSTOM_TEMPLATE_CHARS = 32 * 1024
+        const val MAX_SUBTITLE_LANGUAGE_PATTERN_LENGTH = 200
+        val SUPPORTED_SUBTITLE_FORMATS = setOf("original", "srt", "vtt", "ass", "lrc")
         const val MAX_CUSTOM_COMMAND_URLS = 100
         const val MAX_CUSTOM_COMMAND_LINE_CHARS = 2_000
     }
