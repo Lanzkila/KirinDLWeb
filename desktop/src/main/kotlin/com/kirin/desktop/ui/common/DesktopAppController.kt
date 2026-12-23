@@ -114,7 +114,7 @@ class DesktopAppController {
                 settings = updated
                 selectedKind = kind
                 selectedFormatId = null
-                actionMessage = kind.name.lowercase().replaceFirstChar(Char::uppercase) + " mode selected."
+                actionMessage = if (kind == MediaKind.VIDEO) "Video mode selected." else "Audio mode selected."
                 errorMessage = null
             }
             .onFailure { error ->
