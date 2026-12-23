@@ -4,8 +4,8 @@ import java.util.concurrent.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -201,7 +201,7 @@ class BilibiliRequestRecoveryTest {
         val cancellation = CancellationException("task cancelled")
 
         val caught = assertFailsWith<CancellationException> {
-            BilibiliRequestRecovery.execute(
+            BilibiliRequestRecovery.execute<FakeResult>(
                 url = sourceUrl,
                 command = listOf("yt-dlp.exe", sourceUrl),
                 pluginDirectory = "C:/plugins",
