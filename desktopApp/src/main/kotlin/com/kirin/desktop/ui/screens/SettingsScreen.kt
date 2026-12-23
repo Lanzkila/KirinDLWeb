@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -21,7 +27,10 @@ import com.kirin.desktop.ui.DesktopAppController
 
 @Composable
 fun SettingsScreen(controller: DesktopAppController) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -97,6 +106,19 @@ fun SettingsScreen(controller: DesktopAppController) {
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(
+                    value = controller.settings.aria2Executable,
+                    onValueChange = { controller.updateSettings { s -> s.copy(aria2Executable = it) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("aria2c.exe path (blank = auto-detect)") },
+                )
+                Text(
+                    controller.aria2Status.message,
+                    color = if (controller.aria2Status.available) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedTextField(
                     value = controller.settings.audioFormat,
                     onValueChange = {
                         controller.updateSettings { settings ->
@@ -122,7 +144,108 @@ fun SettingsScreen(controller: DesktopAppController) {
                 )
             }
         }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Network and download settings", style = MaterialTheme.typography.titleLarge)
+                NetworkSettingRow("Limit download speed", "Maximum transfer rate for downloads.",
+                    controller.settings.rateLimitEnabled) { enabled ->
+                    controller.updateSettings { it.copy(rateLimitEnabled = enabled) }
+                }
+                OutlinedTextField(
+                    value = controller.settings.maxDownloadRateKbps.toString(),
+                    onValueChange = { value ->
+                        if (value.all(Char::isDigit)) controller.updateSettings {
+                            it.copy(maxDownloadRateKbps = value.toIntOrNull() ?: 0)
+                        }
+                    },
+                    enabled = controller.settings.rateLimitEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Maximum rate (KB/s)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = controller.settings.rateLimitEnabled &&
+                        controller.settings.maxDownloadRateKbps !in 1..1_000_000,
+                )
+                NetworkSettingRow("Concurrent fragments", "Parallel DASH/HLS fragments; count 1 disables parallel fragments.",
+                    controller.settings.concurrentFragments > 1) { enabled ->
+                    controller.updateSettings { it.copy(concurrentFragments = if (enabled) 8 else 1) }
+                }
+                OutlinedTextField(
+                    value = controller.settings.concurrentFragments.toString(),
+                    onValueChange = { value ->
+                        if (value.all(Char::isDigit)) controller.updateSettings {
+                            it.copy(concurrentFragments = value.toIntOrNull() ?: 0)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Concurrent fragment count (1–32)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = controller.settings.concurrentFragments !in 1..32,
+                )
+                NetworkSettingRow("Use Aria2", "Aria2 handles direct HTTP/HTTPS/FTP; yt-dlp handles DASH/HLS fragments.",
+                    controller.settings.aria2Enabled) { enabled ->
+                    controller.updateSettings { it.copy(aria2Enabled = enabled) }
+                }
+                OutlinedTextField(
+                    value = controller.settings.aria2Connections.toString(),
+                    onValueChange = { value ->
+                        if (value.all(Char::isDigit)) controller.updateSettings {
+                            it.copy(aria2Connections = value.toIntOrNull() ?: 0)
+                        }
+                    },
+                    enabled = controller.settings.aria2Enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Aria2 connections (2, 4, 8, 16 or 32)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = controller.settings.aria2Connections !in setOf(2, 4, 8, 16, 32),
+                )
+                NetworkSettingRow("Force IPv4", "Use IPv4 if available; explicit IPv4/IPv6 flags take precedence.",
+                    controller.settings.forceIpv4) { enabled ->
+                    controller.updateSettings { it.copy(forceIpv4 = enabled) }
+                }
+                NetworkSettingRow("Disable certificate verification",
+                    "Unsafe: disables HTTPS certificate checks. Keep off unless diagnosing a trusted endpoint.",
+                    controller.settings.disableCertificateCheck) { enabled ->
+                    controller.updateSettings { it.copy(disableCertificateCheck = enabled) }
+                }
+                if (controller.settings.disableCertificateCheck) {
+                    Text("Warning: HTTPS certificates will not be validated. Downloads and login sessions may be exposed to interception.",
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                NetworkSettingRow("Use saved cookie profile", "Attach the active Netscape cookie profile to yt-dlp requests.",
+                    controller.settings.useCookieProfiles) { enabled ->
+                    controller.updateSettings { it.copy(useCookieProfiles = enabled) }
+                }
+                Text("YouTube retry recovery is bounded and preserves selected formats, playlist options and cookie profiles.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         controller.actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+    }
+}
+
+@Composable
+private fun NetworkSettingRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

@@ -25,7 +25,7 @@
 [WIP] Port Cookie Profiles Netscape validation, import/export, active profile selection, rename/delete and yt-dlp cookie injection.
 [TODO] Port remaining Global Feed site-specific collection metadata and source profiles.
 
-[TODO] Port YouTube verification recovery and advanced network settings.
+[WIP] Port YouTube verification recovery and advanced network settings.
 [TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.
 
 ## Runtime and reliability

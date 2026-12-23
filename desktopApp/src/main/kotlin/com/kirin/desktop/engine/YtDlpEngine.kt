@@ -75,6 +75,12 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         "FFmpeg",
     )
 
+    fun checkAria2(): EngineStatus = checkExecutable(
+        store.loadSettings().aria2Executable,
+        listOf("aria2c.exe", "aria2c"),
+        "aria2c",
+    )
+
     override suspend fun inspect(url: String): MediaMetadata {
         val validUrl = validateMediaUrl(url)
         val executable = resolveExecutable(
@@ -96,11 +102,16 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 validUrl,
             ),
             timeoutSeconds = 120,
+            recoveryUrl = validUrl,
         )
         if (output.exitCode != 0) {
             throw IllegalStateException(
-                output.stderr.ifBlank { "yt-dlp could not read information from this URL." }
-                    .takeLast(1200),
+                formatFailure(
+                    validUrl,
+                    output.stderr.ifBlank { output.stdout },
+                    "yt-dlp could not read information from this URL.",
+                    store.loadSettings().useCookieProfiles,
+                ),
             )
         }
         return parseMetadata(output.stdout, validUrl)
@@ -122,10 +133,16 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             buildCollectionArguments(executable, validUrl, limit),
             timeoutSeconds = COLLECTION_BROWSE_TIMEOUT_SECONDS,
             maxStdoutBytes = MAX_COLLECTION_JSON_BYTES,
+            recoveryUrl = validUrl,
         )
         if (output.exitCode != 0) {
             throw IllegalStateException(
-                output.stderr.ifBlank { "yt-dlp could not browse this collection." }.takeLast(2_000),
+                formatFailure(
+                    validUrl,
+                    output.stderr.ifBlank { output.stdout },
+                    "yt-dlp could not browse this collection.",
+                    store.loadSettings().useCookieProfiles,
+                ),
             )
         }
         return output.stdout
@@ -175,11 +192,16 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             buildCommentArguments(executable, validUrl, maxComments, sortByTop),
             timeoutSeconds = COMMENT_FETCH_TIMEOUT_SECONDS,
             maxStdoutBytes = MAX_COMMENT_JSON_BYTES,
+            recoveryUrl = validUrl,
         )
         if (output.exitCode != 0) {
             throw IllegalStateException(
-                output.stderr.ifBlank { "yt-dlp could not retrieve comments for this video." }
-                    .takeLast(2_000),
+                formatFailure(
+                    validUrl,
+                    output.stderr.ifBlank { output.stdout },
+                    "yt-dlp could not retrieve comments for this video.",
+                    store.loadSettings().useCookieProfiles,
+                ),
             )
         }
         return output.stdout
@@ -227,6 +249,12 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             settings.ffmpegExecutable,
             listOf("ffmpeg.exe", "ffmpeg"),
         )
+        val aria2 = if (settings.aria2Enabled) {
+            resolveExecutable(settings.aria2Executable, listOf("aria2c.exe", "aria2c"))
+                ?: throw IllegalStateException(
+                    "Aria2 is enabled, but aria2c.exe was not found. Place it in runtime/tools or configure its path in Settings.",
+                )
+        } else null
         val outputDirectory = Path.of(settings.outputDirectory).toAbsolutePath().normalize()
         Files.createDirectories(outputDirectory)
         val processResult = runStreaming(
@@ -236,12 +264,19 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 settings,
                 outputDirectory.toString(),
                 ffmpeg,
+                aria2Executable = aria2,
             ),
-            onProgress,
+            recoveryUrl = item.url,
+            onProgress = onProgress,
         )
         if (processResult.exitCode != 0) {
             throw IllegalStateException(
-                processResult.output.takeLast(1800).ifBlank { "yt-dlp download failed." },
+                formatFailure(
+                    item.url,
+                    processResult.output,
+                    "yt-dlp download failed.",
+                    settings.useCookieProfiles,
+                ),
             )
         }
         return EngineDownloadResult(processResult.outputFile)
@@ -296,6 +331,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         settings: DesktopSettings,
         outputDirectory: String,
         ffmpegExecutable: String?,
+        aria2Executable: String? = null,
     ): List<String> {
         val args = mutableListOf(
             executable,
@@ -339,7 +375,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             args += listOf("--merge-output-format", "mp4")
         }
         args += validateMediaUrl(item.url)
-        return args
+        return YtDlpNetworkArguments.applyDownload(args, settings, aria2Executable)
     }
 
     private fun checkExecutable(
@@ -408,18 +444,43 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         return null
     }
 
-    private fun applyActiveCookieProfile(command: List<String>): List<String> =
-        CookieCommandLine.withCookieFile(command, CookieProfilesStore().getActiveCookieFile())
+    private fun applyActiveCookieProfile(command: List<String>, settings: DesktopSettings): List<String> {
+        if (!settings.useCookieProfiles) return command
+        return CookieCommandLine.withCookieFile(command, CookieProfilesStore().getActiveCookieFile())
+    }
 
-
+    private fun formatFailure(url: String, error: String, fallback: String, cookieProfilesEnabled: Boolean): String {
+        val detail = error.takeLast(1_800).ifBlank { fallback }
+        val guidance = YouTubeRequestRecovery.verificationGuidance(url, detail, cookieProfilesEnabled)
+        return if (guidance == null) detail else guidance + "\n\nOriginal yt-dlp error: " + detail
+    }
 
     private suspend fun runCapture(
         command: List<String>,
         timeoutSeconds: Long,
         maxStdoutBytes: Int = MAX_METADATA_JSON_BYTES,
+        recoveryUrl: String? = null,
+    ): ProcessOutput {
+        val settings = store.loadSettings()
+        val prepared = applyActiveCookieProfile(YtDlpNetworkArguments.applyGeneral(command, settings), settings)
+        return YouTubeRequestRecovery.execute(
+            url = recoveryUrl,
+            command = prepared,
+            succeeded = { it.exitCode == 0 },
+            diagnostic = {
+                listOf(it.stderr, it.stdout).filter(String::isNotBlank)
+                    .joinToString("\n").takeLast(MAX_RECOVERY_DIAGNOSTIC_CHARS)
+            },
+        ) { retry -> runCaptureOnce(retry, timeoutSeconds, maxStdoutBytes) }
+    }
+
+    private suspend fun runCaptureOnce(
+        command: List<String>,
+        timeoutSeconds: Long,
+        maxStdoutBytes: Int = MAX_METADATA_JSON_BYTES,
     ): ProcessOutput = suspendCancellableCoroutine { continuation ->
         val process = try {
-            ProcessBuilder(applyActiveCookieProfile(command)).start()
+            ProcessBuilder(command).start()
         } catch (error: Exception) {
             continuation.resumeWithException(
                 IllegalStateException("Unable to start yt-dlp: " + error.message, error),
@@ -494,10 +555,25 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
 
     private suspend fun runStreaming(
         command: List<String>,
+        recoveryUrl: String,
+        onProgress: (DownloadProgress) -> Unit,
+    ): StreamingOutput {
+        val settings = store.loadSettings()
+        val prepared = applyActiveCookieProfile(YtDlpNetworkArguments.applyGeneral(command, settings), settings)
+        return YouTubeRequestRecovery.execute(
+            url = recoveryUrl,
+            command = prepared,
+            succeeded = { it.exitCode == 0 },
+            diagnostic = { it.output },
+        ) { retry -> runStreamingOnce(retry, onProgress) }
+    }
+
+    private suspend fun runStreamingOnce(
+        command: List<String>,
         onProgress: (DownloadProgress) -> Unit,
     ): StreamingOutput = suspendCancellableCoroutine { continuation ->
         val process = try {
-            ProcessBuilder(applyActiveCookieProfile(command)).redirectErrorStream(true).start()
+            ProcessBuilder(command).redirectErrorStream(true).start()
         } catch (error: Exception) {
             continuation.resumeWithException(
                 IllegalStateException("Unable to start yt-dlp: " + error.message, error),
@@ -580,6 +656,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         const val MAX_COLLECTION_JSON_BYTES = 16 * 1024 * 1024
         const val COLLECTION_BROWSE_TIMEOUT_SECONDS = 60L
         const val READER_JOIN_MILLIS = 5_000L
+        const val MAX_RECOVERY_DIAGNOSTIC_CHARS = 64 * 1024
     }
 
     private data class ProcessOutput(val exitCode: Int, val stdout: String, val stderr: String)

@@ -44,6 +44,8 @@ class DesktopAppController {
         private set
     var ffmpegStatus by mutableStateOf(EngineStatus(false, message = "Checking FFmpeg..."))
         private set
+    var aria2Status by mutableStateOf(EngineStatus(false, message = "Checking aria2c..."))
+        private set
 
     init {
         refreshEngineStatus()
@@ -105,6 +107,18 @@ class DesktopAppController {
             errorMessage = "Unsupported audio format. Use mp3, m4a, aac, flac, opus, wav or vorbis."
             return
         }
+        if (settings.concurrentFragments !in 1..32) {
+            errorMessage = "Concurrent fragments must be between 1 and 32."
+            return
+        }
+        if (settings.rateLimitEnabled && settings.maxDownloadRateKbps !in 1..1_000_000) {
+            errorMessage = "Download rate must be between 1 and 1,000,000 KB/s."
+            return
+        }
+        if (settings.aria2Connections !in setOf(2, 4, 8, 16, 32)) {
+            errorMessage = "Aria2 connections must be 2, 4, 8, 16 or 32."
+            return
+        }
 
         settings = settings.copy(audioFormat = audioFormat)
         runCatching { store.saveSettings(settings) }
@@ -125,8 +139,10 @@ class DesktopAppController {
             try {
                 val ytStatus = withContext(Dispatchers.IO) { engine.checkYtDlp() }
                 val ffmpeg = withContext(Dispatchers.IO) { engine.checkFfmpeg() }
+                val aria2 = withContext(Dispatchers.IO) { engine.checkAria2() }
                 ytDlpStatus = ytStatus
                 ffmpegStatus = ffmpeg
+                aria2Status = aria2
             } finally {
                 isCheckingEngines = false
             }
