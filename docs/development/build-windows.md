@@ -11,25 +11,25 @@
 Run the application:
 
 ```powershell
-gradle :desktopApp:run
+gradle :desktop:run
 ```
 
 Run tests and static checks:
 
 ```powershell
-gradle :desktopApp:test :desktopApp:check
+gradle :desktop:test :desktop:check
 ```
 
 Create a local application image:
 
 ```powershell
-gradle :desktopApp:createDistributable
+gradle :desktop:createDistributable
 ```
 
 Create Windows installers:
 
 ```powershell
-gradle :desktopApp:packageExe :desktopApp:packageMsi
+gradle :desktop:packageExe :desktop:packageMsi
 ```
 
 The Windows installer tasks must run on Windows. Cross-OS installer generation is not supported by the Compose packaging plugin.

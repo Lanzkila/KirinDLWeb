@@ -4,6 +4,10 @@
 [DONE] Replace the former web/backend tree with a desktop-only project foundation.
 [DONE] Keep Android source and Android release workflows isolated in Lanzkila/KirinDL.
 
+## Repository structure
+[DONE] Rename the Gradle application module and source folder from `desktopApp/` to `desktop/`.
+[DONE] Remove unused placeholder-only config, engine, packaging and root tests folders; retain active runtime/tools and assets/icons locations.
+
 ## Desktop foundation
 [DONE] Establish Kotlin/JVM + Compose Multiplatform Desktop build.
 [DONE] Add Windows x64 CI, unit-test task and distributable application-image task.

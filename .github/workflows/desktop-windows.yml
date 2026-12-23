@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - ".github/workflows/desktop-windows.yml"
-      - "desktopApp/**"
+      - "desktop/**"
       - "gradle/**"
       - "build.gradle.kts"
       - "settings.gradle.kts"
@@ -49,10 +49,10 @@ jobs:
           python-version: "3.12"
 
       - name: Validate bundled Gallery-DL bridge syntax
-        run: python -m py_compile desktopApp/src/main/resources/python/gallery_bridge.py desktopApp/src/main/resources/python/gallery_cli.py
+        run: python -m py_compile desktop/src/main/resources/python/gallery_bridge.py desktop/src/main/resources/python/gallery_cli.py
 
       - name: Run desktop unit tests
-        run: gradle :desktopApp:test --no-daemon --stacktrace
+        run: gradle :desktop:test --no-daemon --stacktrace
 
       - name: Compile and create Windows application image
-        run: gradle :desktopApp:check :desktopApp:createDistributable --no-daemon --stacktrace
+        run: gradle :desktop:check :desktop:createDistributable --no-daemon --stacktrace

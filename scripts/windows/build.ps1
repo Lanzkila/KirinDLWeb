@@ -21,13 +21,13 @@ if ($javaVersionOutput -notmatch 'version "21') {
 }
 
 Write-Host "Running desktop tests..."
-gradle :desktopApp:test --no-daemon --stacktrace
+gradle :desktop:test --no-daemon --stacktrace
 if ($LASTEXITCODE -ne 0) {
     throw "Desktop tests failed."
 }
 
 Write-Host "Creating Windows EXE and MSI installers..."
-gradle :desktopApp:packageExe :desktopApp:packageMsi --no-daemon --stacktrace
+gradle :desktop:packageExe :desktop:packageMsi --no-daemon --stacktrace
 if ($LASTEXITCODE -ne 0) {
     throw "Windows installer packaging failed."
 }

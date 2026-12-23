@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "KirinDLDesktop"
 
-include(":desktopApp")
+include(":desktop")

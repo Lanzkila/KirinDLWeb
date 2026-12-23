@@ -34,11 +34,11 @@ Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Se
 
 ## Build and run
 
-    gradle :desktopApp:run
+    gradle :desktop:run
 
-    gradle :desktopApp:test :desktopApp:check :desktopApp:createDistributable
+    gradle :desktop:test :desktop:check :desktop:createDistributable
 
-    gradle :desktopApp:packageExe :desktopApp:packageMsi
+    gradle :desktop:packageExe :desktop:packageMsi
 
 ## Data locations
 
