@@ -51,13 +51,6 @@ fun KirinTheme(settings: DesktopSettings = DesktopSettings(), content: @Composab
             onSurface = Color(0xFFE6E9F5),
             surfaceVariant = Color(0xFF252D40),
             onSurfaceVariant = Color(0xFFB8C1D8),
-            surfaceDim = Color(0xFF0B1020),
-            surfaceBright = Color(0xFF343C50),
-            surfaceContainerLowest = Color(0xFF080D18),
-            surfaceContainerLow = Color(0xFF101726),
-            surfaceContainer = Color(0xFF141B2C),
-            surfaceContainerHigh = Color(0xFF1F293C),
-            surfaceContainerHighest = Color(0xFF293448),
             outline = Color(0xFF414B62),
         )
     } else {

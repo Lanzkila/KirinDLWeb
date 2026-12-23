@@ -40,7 +40,7 @@ import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Transform
 import androidx.compose.material.icons.outlined.VpnKey
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +65,7 @@ fun Sidebar(
 ) {
     Surface(
         modifier = Modifier.width(84.dp).fillMaxHeight(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         tonalElevation = 1.dp,
     ) {
         Column(
@@ -84,7 +84,7 @@ fun Sidebar(
                 )
             }
 
-            HorizontalDivider(
+            Divider(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
@@ -146,7 +146,7 @@ private fun RailItem(
         color = if (selected) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
-            MaterialTheme.colorScheme.surfaceContainer
+            MaterialTheme.colorScheme.surfaceVariant
         },
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -218,7 +218,7 @@ fun NavigationDrawerPanel(
             onDestinationSelected = onDestinationSelected,
         )
 
-        HorizontalDivider(
+        Divider(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             color = MaterialTheme.colorScheme.outlineVariant,
         )

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -199,7 +199,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                             )
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     Box(
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(
@@ -275,7 +275,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                             .fillMaxHeight()
                             .shadow(18.dp)
                             .zIndex(1f),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        color = MaterialTheme.colorScheme.surface,
                     ) {
                         NavigationDrawerPanel(
                             selectedDestination = selectedDestination,
