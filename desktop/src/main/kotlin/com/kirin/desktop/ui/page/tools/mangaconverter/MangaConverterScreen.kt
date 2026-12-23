@@ -17,7 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Divider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -112,7 +112,7 @@ fun MangaConverterScreen(controller: MangaConverterController) {
         }
 
         item {
-            HorizontalDivider()
+            Divider()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ModeDropdown(
                     selected = state.settings.mode,
@@ -163,7 +163,7 @@ fun MangaConverterScreen(controller: MangaConverterController) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     LinearProgressIndicator(
-                        progress = { (state.progress ?: 0f).coerceIn(0f, 1f) },
+                        progress = (state.progress ?: 0f).coerceIn(0f, 1f),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
