@@ -1,5 +1,6 @@
 package com.kirin.desktop.engine
 
+import com.kirin.desktop.data.MediaMetadata
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
