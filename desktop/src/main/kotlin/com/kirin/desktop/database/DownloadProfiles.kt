@@ -60,6 +60,7 @@ object DownloadProfiles {
             description = "Download the best source audio without forcing a re-encode.",
             kind = MediaKind.AUDIO,
             formatSelector = "ba/b",
+            embedThumbnail = true,
         ),
         DownloadProfilePreset(
             id = AUDIO_BALANCED,
@@ -69,6 +70,7 @@ object DownloadProfiles {
             formatSelector = "ba/b",
             audioFormat = "m4a",
             audioQualityKbps = 192,
+            embedThumbnail = true,
         ),
         DownloadProfilePreset(
             id = AUDIO_HQ,
@@ -78,6 +80,7 @@ object DownloadProfiles {
             formatSelector = "ba/b",
             audioFormat = "m4a",
             audioQualityKbps = 320,
+            embedThumbnail = true,
         ),
         DownloadProfilePreset(
             id = AUDIO_DATA_SAVER,
@@ -96,6 +99,7 @@ object DownloadProfiles {
             formatSelector = "ba/b",
             audioFormat = "flac",
             audioQualityKbps = 0,
+            embedThumbnail = true,
         ),
     )
 
