@@ -103,9 +103,6 @@ fun DashboardScreen(controller: DesktopAppController, downloads: List<DownloadIt
                     controller.selectedKind,
                     controller.settings.customDownloadProfiles,
                 )
-                val showMetadata = controller.settings.embedMetadataOverride ?: activeProfile.embedMetadata
-                val showThumbnail = controller.settings.embedThumbnailOverride ?: activeProfile.embedThumbnail
-                val showChapters = controller.settings.embedChaptersOverride ?: activeProfile.embedChapters
                 Row(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

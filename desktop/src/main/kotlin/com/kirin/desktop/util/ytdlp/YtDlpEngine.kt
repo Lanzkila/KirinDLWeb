@@ -622,7 +622,9 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         ffmpegExecutable: String?,
         aria2Executable: String? = null,
     ): List<String> {
-        val profile = DownloadProfiles.resolve(
+        val profile = item.profilePreset?.takeIf {
+            it.id == item.profileId && it.kind == item.kind
+        } ?: DownloadProfiles.resolve(
             item.profileId ?: settings.selectedDownloadProfileId,
             item.kind,
             settings.customDownloadProfiles,
@@ -665,16 +667,21 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         }
 
         val selectedFormat = item.formatId?.takeIf(String::isNotBlank)
-        val selector = selectedFormat ?: when {
-            item.kind == MediaKind.VIDEO && ffmpegExecutable.isNullOrBlank() &&
-                profile.id == DownloadProfiles.VIDEO_BEST -> "best[ext=mp4]/best"
-            item.kind == MediaKind.VIDEO && ffmpegExecutable.isNullOrBlank() &&
-                profile.id == DownloadProfiles.VIDEO_BALANCED ->
-                "best[height<=1080][ext=mp4]/best[height<=1080]"
-            item.kind == MediaKind.VIDEO && ffmpegExecutable.isNullOrBlank() &&
-                profile.id == DownloadProfiles.VIDEO_SMALL ->
-                "best[height<=720][ext=mp4]/best[height<=720]"
-            else -> profile.formatSelector
+        val maximumVideoHeight = Regex("height<=([0-9]+)")
+            .find(profile.formatSelector)
+            ?.groupValues
+            ?.getOrNull(1)
+        val progressiveFallback = maximumVideoHeight?.let { height ->
+            "best[height<=$height][ext=mp4]/best[height<=$height]"
+        } ?: "best[ext=mp4]/best"
+        val selector = selectedFormat ?: if (
+            item.kind == MediaKind.VIDEO &&
+            ffmpegExecutable.isNullOrBlank() &&
+            profile.formatSelector.contains('+')
+        ) {
+            progressiveFallback
+        } else {
+            profile.formatSelector
         }
         val outputTemplate = if (settings.splitByChapter) {
             "%(title).160B [%(id)s] - %(section_number)03d - %(section_title).100B.%(ext)s"

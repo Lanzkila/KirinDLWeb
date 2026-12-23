@@ -6,6 +6,7 @@ import com.kirin.desktop.data.DownloadStatus
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
 import com.kirin.desktop.data.DownloadProfiles
+import com.kirin.desktop.data.DownloadProfilePreset
 import com.kirin.desktop.engine.DesktopMediaEngine
 import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineDownloadResult
@@ -61,9 +62,12 @@ class DownloadManager(
         kind: MediaKind,
         formatId: String?,
         profileId: String? = null,
+        profilePresetOverride: DownloadProfilePreset? = null,
     ): String {
         val settings = store.loadSettings()
-        val selectedProfile = DownloadProfiles.resolve(
+        val selectedProfile = profilePresetOverride?.takeIf {
+            it.kind == kind && it.id == profileId
+        } ?: DownloadProfiles.resolve(
             profileId ?: settings.selectedDownloadProfileId,
             kind,
             settings.customDownloadProfiles,
@@ -76,6 +80,7 @@ class DownloadManager(
             kind = kind,
             formatId = formatId,
             profileId = selectedProfile.id,
+            profilePreset = selectedProfile,
         )
         synchronized(lock) {
             val next = listOf(item) + mutableItems.value
@@ -168,7 +173,7 @@ class DownloadManager(
         val old = mutableItems.value.firstOrNull { it.id == id } ?: return null
         if (old.status != DownloadStatus.FAILED && old.status != DownloadStatus.CANCELED) return null
         val info = MediaMetadata(title = old.title, uploader = old.uploader, originalUrl = old.url)
-        return enqueue(old.url, info, old.kind, old.formatId, old.profileId)
+        return enqueue(old.url, info, old.kind, old.formatId, old.profileId, old.profilePreset)
     }
 
     fun remove(id: String) {

@@ -13,16 +13,21 @@
 [DONE] Add Windows x64 CI, unit-test task and distributable application-image task.
 [TODO] Add final application icon and verify installer metadata.
 
+## Delivery priority
+[WIP] Complete Video and yt-dlp feature parity first, including format profiles, download options, recovery and local media utilities.
+[TODO] Resume the existing Manga Converter port after the video phase; do not remove or restructure its current desktop module.
+[TODO] Resume the existing Gallery-DL port after the video phase; do not remove or restructure its current desktop module.
+
 ## Android-to-Desktop port
 [DONE] Align desktop source folders with KirinDL Android task grouping while retaining the desktop-owned `com.kirin.desktop` namespace.
 [WIP] Port the Android home workflow, URL preflight, media metadata and format model.
-[WIP] Implement desktop yt-dlp execution, download queue, progress, cancellation and retry.
-[WIP] Add persistent desktop settings and download history.
+[WIP] Complete parity tests for desktop yt-dlp execution, download queue, progress, cancellation and retry.
+[WIP] Complete migration and persistence tests for desktop settings, download history and per-task download-profile snapshots.
 [WIP] Port YouTube thumbnail URL parsing, max-resolution fallback, JPG/PNG/WebP export and Windows-safe naming.
-[WIP] Port Android Media Converter presets, container/codec choices, batch file processing, trim, metadata, subtitles and progress.
-[WIP] Port Manga Converter ZIP/CBZ repacking and PDF generation with safe archive handling, natural sorting and ComicInfo.xml (104 unit tests and Windows application-image CI pass; interactive Windows smoke test pending).
-[WIP] Port Gallery-DL Codeberg updater, isolated Python runtime, extractor inspection, diagnostics and download execution.
-[WIP] Port Gallery-DL config, cookies, cache, export filters, history and safe [Site]/[Gallery] exports.
+[WIP] Complete Android-derived Media Converter and video utility parity, including codec/container presets, batch files, trim, metadata, subtitle handling and process-progress tests.
+[TODO] Deferred: continue Manga Converter ZIP/CBZ repacking and PDF generation after video/yt-dlp parity. Existing desktop code is preserved.
+[TODO] Deferred: continue Gallery-DL Codeberg updater, isolated Python runtime, extractor inspection, diagnostics and download execution. Existing desktop code is preserved.
+[TODO] Deferred: continue Gallery-DL config, cookies, cache, export filters, history and safe [Site]/[Gallery] exports.
 [WIP] Port Kirin Search YouTube/Bilibili discovery, content filters, sorting, results queue, recent-search history and favourites.
 [WIP] Port Batch URL Import with unique URL detection, link preview and Video/Audio queue modes.
 [WIP] Port Video Information YouTube validation, metadata snapshots, saved history and TXT/JSON export.
@@ -30,15 +35,15 @@
 [WIP] Port Global Feed source CRUD, source classification, pin/order, yt-dlp/gallery-dl browse, 30-minute cache and seven-day stale fallback.
 [WIP] Port Cookie Profiles Netscape validation, import/export, active profile selection, rename/delete and yt-dlp cookie injection.
 [WIP] Port Custom Commands with saved templates, built-in presets, multi-URL execution, streaming logs, cancellation and retry.
-[WIP] Port Subtitle Downloader with manual/automatic language discovery, language filters, subtitle conversion and task logs.
+[WIP] Complete subtitle option parity in normal downloads and Subtitle Downloader, including language filtering, embedding, sidecar retention and conversion.
 [WIP] Port Playlist / Channel Extractor with bounded yt-dlp collection parsing, selection, copy, TXT/JSON/M3U export and queue integration.
 [WIP] Validate Global Feed site-specific collection metadata and source profiles against Android.
 
-[WIP] Port YouTube verification recovery and advanced network settings.
+[WIP] Complete YouTube verification recovery, Bilibili backup-stream recovery and advanced yt-dlp network/download options.
 [WIP] Port desktop Appearance, locale preferences, local app lock, diagnostics and About equivalents; full UI localization remains pending.
 
 ## Runtime and reliability
-[WIP] Discover yt-dlp and FFmpeg from runtime/tools, configured paths or Windows PATH.
+[WIP] Complete runtime discovery and availability checks for yt-dlp, FFmpeg and FFprobe from runtime/tools, configured paths or Windows PATH.
 [WIP] Isolate Gallery-DL Python packages and Requests in an application-owned virtual environment.
 [WIP] Add app-managed Python 3.14 installation via the official Python Install Manager, with staged Python/venv/pip validation before activation.
 [WIP] Add bounded structured process logs, interrupted-task recovery events and live configurable download concurrency.

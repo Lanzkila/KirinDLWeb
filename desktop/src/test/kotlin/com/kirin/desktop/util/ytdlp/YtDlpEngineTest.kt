@@ -320,5 +320,159 @@ class YtDlpEngineTest {
         assertFalse(args.contains("-S"))
     }
 
+
+    @Test
+    fun noFfmpegUsesProgressiveVideoForBuiltInAndCustomQualityProfiles() {
+        val balanced = DownloadProfiles.resolve(DownloadProfiles.VIDEO_BALANCED, MediaKind.VIDEO)
+        val customProfiles = DownloadProfiles.saveToCustomSlot(
+            DownloadProfiles.CUSTOM_1,
+            balanced,
+            emptyMap(),
+        )
+        val cases = listOf(
+            DownloadProfiles.VIDEO_BEST to "best[ext=mp4]/best",
+            DownloadProfiles.VIDEO_BALANCED to "best[height<=1080][ext=mp4]/best[height<=1080]",
+            DownloadProfiles.VIDEO_SMALL to "best[height<=720][ext=mp4]/best[height<=720]",
+            DownloadProfiles.CUSTOM_1 to "best[height<=1080][ext=mp4]/best[height<=1080]",
+        )
+        cases.forEach { (profileId, selector) ->
+            val item = DownloadItem(
+                id = profileId,
+                url = "https://example.com/video",
+                title = profileId,
+                kind = MediaKind.VIDEO,
+                profileId = profileId,
+            )
+            val args = engine().buildDownloadArguments(
+                executable = "yt-dlp.exe",
+                item = item,
+                settings = DesktopSettings(customDownloadProfiles = customProfiles),
+                outputDirectory = "C:/Downloads/KirinDL",
+                ffmpegExecutable = null,
+            )
+            assertEquals(selector, args[args.indexOf("--format") + 1])
+        }
+    }
+
+    @Test
+    fun advancedVideoSettingsProduceSeparateYtDlpArguments() {
+        val item = DownloadItem(
+            id = "advanced-video",
+            url = "https://www.youtube.com/watch?v=abcdefghijk",
+            title = "Advanced video",
+            kind = MediaKind.VIDEO,
+            profileId = DownloadProfiles.VIDEO_BEST,
+        )
+        val settings = DesktopSettings(
+            downloadSubtitles = true,
+            manualSubtitles = true,
+            automaticSubtitles = true,
+            autoTranslatedSubtitles = false,
+            subtitleLanguages = "en.*,ja",
+            embedSubtitles = true,
+            keepSubtitleFiles = true,
+            subtitleOutputFormat = "srt",
+            sponsorBlockEnabled = true,
+            sponsorBlockCategories = "sponsor,intro",
+            saveThumbnails = true,
+            embedMetadataOverride = true,
+            embedThumbnailOverride = true,
+            embedChaptersOverride = true,
+            mergeAudioStreams = true,
+            mergeToMkv = true,
+            splitByChapter = true,
+            downloadArchiveEnabled = true,
+            restrictFilenames = true,
+            customVideoTitle = "Replacement title",
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = settings,
+            outputDirectory = "C:/Downloads/KirinDL",
+            ffmpegExecutable = "ffmpeg.exe",
+        )
+        assertTrue(args.contains("--restrict-filenames"))
+        assertTrue(args.contains("--download-archive"))
+        assertTrue(args.any { it.endsWith("download-archive.txt") })
+        assertTrue(args.contains("--audio-multistreams"))
+        assertTrue(args.contains("--split-chapters"))
+        assertTrue(args.contains("--sponsorblock-remove"))
+        assertEquals("sponsor,intro", args[args.indexOf("--sponsorblock-remove") + 1])
+        assertTrue(args.contains("--replace-in-metadata"))
+        assertTrue(args.contains("Replacement title"))
+        assertTrue(args.contains("--write-subs"))
+        assertTrue(args.contains("--write-auto-subs"))
+        assertTrue(args.contains("--sub-langs"))
+        assertEquals("en.*,ja", args[args.indexOf("--sub-langs") + 1])
+        assertTrue(args.contains("--convert-subs"))
+        assertEquals("srt", args[args.indexOf("--convert-subs") + 1])
+        assertTrue(args.contains("--embed-subs"))
+        assertTrue(args.contains("--embed-metadata"))
+        assertTrue(args.contains("--embed-thumbnail"))
+        assertTrue(args.contains("--write-thumbnail"))
+        assertTrue(args.contains("--convert-thumbnails"))
+        assertEquals("jpg", args[args.indexOf("--convert-thumbnails") + 1])
+        assertTrue(args.contains("--merge-output-format"))
+        assertEquals("mkv", args[args.indexOf("--merge-output-format") + 1])
+        assertTrue(args.contains("--remux-video"))
+        assertEquals("mkv", args[args.indexOf("--remux-video") + 1])
+        assertFalse(args.contains("--embed-chapters"))
+        val template = args[args.indexOf("--output") + 1]
+        assertTrue(template.contains("%(section_number)"))
+        assertTrue(args.contains("--extractor-args"))
+        assertTrue(args.contains("youtube:skip=translated_subs"))
+    }
+
+    @Test
+    fun translatedSubtitleSkipIsOnlyAddedForYouTube() {
+        val settings = DesktopSettings(
+            downloadSubtitles = true,
+            manualSubtitles = false,
+            automaticSubtitles = true,
+            autoTranslatedSubtitles = false,
+            subtitleLanguages = "all",
+        )
+        val youtube = DownloadItem(
+            id = "youtube-captions",
+            url = "https://www.youtube.com/watch?v=abcdefghijk",
+            title = "YouTube",
+            kind = MediaKind.VIDEO,
+            profileId = DownloadProfiles.VIDEO_BEST,
+        )
+        val bilibili = youtube.copy(
+            id = "bilibili-captions",
+            url = "https://www.bilibili.com/video/BV1abc12345",
+        )
+        val youtubeArgs = engine().buildDownloadArguments(
+            "yt-dlp.exe", youtube, settings, "C:/Downloads", null,
+        )
+        val bilibiliArgs = engine().buildDownloadArguments(
+            "yt-dlp.exe", bilibili, settings, "C:/Downloads", null,
+        )
+        assertTrue(youtubeArgs.contains("youtube:skip=translated_subs"))
+        assertFalse(bilibiliArgs.contains("youtube:skip=translated_subs"))
+    }
+
+    @Test
+    fun manualAudioProfileRetainsLegacyAudioFormatWhenFfmpegIsAvailable() {
+        val item = DownloadItem(
+            id = "manual-audio",
+            url = "https://example.com/audio",
+            title = "Manual audio",
+            kind = MediaKind.AUDIO,
+            profileId = DownloadProfiles.MANUAL,
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(audioFormat = "mp3"),
+            outputDirectory = "C:/Downloads",
+            ffmpegExecutable = "ffmpeg.exe",
+        )
+        assertTrue(args.contains("--extract-audio"))
+        assertEquals("mp3", args[args.indexOf("--audio-format") + 1])
+    }
+
 }
 

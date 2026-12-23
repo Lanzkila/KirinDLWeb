@@ -78,6 +78,7 @@ data class DownloadItem(
     val kind: MediaKind,
     val formatId: String? = null,
     val profileId: String? = null,
+    val profilePreset: DownloadProfilePreset? = null,
     val status: DownloadStatus = DownloadStatus.QUEUED,
     val progress: Float = 0f,
     val downloadedBytes: Long = 0L,

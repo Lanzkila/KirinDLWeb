@@ -189,7 +189,18 @@ class DownloadManagerTest {
     fun selectedProfileIsStoredOnTaskAndPreservedWhenRetried() = runBlocking {
         val directory = Files.createTempDirectory("kirindl-profile-retry")
         val store = DesktopStore(directory)
-        store.saveSettings(DesktopSettings(selectedDownloadProfileId = DownloadProfiles.AUDIO_HQ))
+        val originalPreset = DownloadProfiles.resolve(DownloadProfiles.AUDIO_HQ, MediaKind.AUDIO)
+        val originalCustomProfiles = DownloadProfiles.saveToCustomSlot(
+            DownloadProfiles.CUSTOM_1,
+            originalPreset,
+            emptyMap(),
+        )
+        store.saveSettings(
+            DesktopSettings(
+                selectedDownloadProfileId = DownloadProfiles.CUSTOM_1,
+                customDownloadProfiles = originalCustomProfiles,
+            ),
+        )
         val engine = FailOnceDesktopEngine()
         val manager = DownloadManager(store = store, engine = engine)
 
@@ -205,7 +216,16 @@ class DownloadManagerTest {
                     items.any { it.id == taskId && it.status == DownloadStatus.FAILED }
                 }.first { it.id == taskId }
             }
-            assertEquals(DownloadProfiles.AUDIO_HQ, failed.profileId)
+            assertEquals(DownloadProfiles.CUSTOM_1, failed.profileId)
+            assertEquals(originalPreset, failed.profilePreset)
+
+            val replacementPreset = DownloadProfiles.resolve(DownloadProfiles.AUDIO_DATA_SAVER, MediaKind.AUDIO)
+            val replacementProfiles = DownloadProfiles.saveToCustomSlot(
+                DownloadProfiles.CUSTOM_1,
+                replacementPreset,
+                originalCustomProfiles,
+            )
+            store.saveSettings(store.loadSettings().copy(customDownloadProfiles = replacementProfiles))
 
             val retryId = manager.retry(taskId)
             assertNotNull(retryId)
@@ -214,7 +234,8 @@ class DownloadManagerTest {
                     items.any { it.id == retryId && it.status == DownloadStatus.COMPLETED }
                 }.first { it.id == retryId }
             }
-            assertEquals(DownloadProfiles.AUDIO_HQ, completed.profileId)
+            assertEquals(DownloadProfiles.CUSTOM_1, completed.profileId)
+            assertEquals(originalPreset, completed.profilePreset)
         } finally {
             manager.close()
             directory.toFile().deleteRecursively()

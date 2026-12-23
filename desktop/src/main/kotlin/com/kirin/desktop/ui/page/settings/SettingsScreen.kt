@@ -24,10 +24,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.ui.DesktopAppController
 
 @Composable
 fun SettingsScreen(controller: DesktopAppController) {
+    val activeProfile = DownloadProfiles.resolve(
+        controller.settings.selectedDownloadProfileId,
+        controller.settings.selectedMediaKind,
+        controller.settings.customDownloadProfiles,
+    )
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -318,19 +324,19 @@ fun SettingsScreen(controller: DesktopAppController) {
                 NetworkSettingRow(
                     "Embed metadata",
                     "Write media metadata into the output when FFmpeg is available.",
-                    controller.settings.embedMetadataOverride ?: true,
+                    controller.settings.embedMetadataOverride ?: activeProfile.embedMetadata,
                     onCheckedChange = { enabled -> controller.updateSettings { it.copy(embedMetadataOverride = enabled) } },
                 )
                 NetworkSettingRow(
                     "Embed thumbnail",
                     "Attach the cover image to supported output containers.",
-                    controller.settings.embedThumbnailOverride ?: false,
+                    controller.settings.embedThumbnailOverride ?: activeProfile.embedThumbnail,
                     onCheckedChange = { enabled -> controller.updateSettings { it.copy(embedThumbnailOverride = enabled) } },
                 )
                 NetworkSettingRow(
                     "Embed chapters",
                     "Write chapter markers into supported video containers.",
-                    controller.settings.embedChaptersOverride ?: true,
+                    controller.settings.embedChaptersOverride ?: activeProfile.embedChapters,
                     onCheckedChange = { enabled -> controller.updateSettings { it.copy(embedChaptersOverride = enabled) } },
                 )
                 NetworkSettingRow(

@@ -21,14 +21,21 @@ This desktop edition continues the KirinDL fork lineage. Original upstream copyr
 - Subtitle Downloader detects manual and automatic subtitle languages, supports language patterns and Original/SRT/VTT/ASS/LRC output, and downloads subtitle tracks without the video.
 - Playlist / Channel Extractor retrieves up to 50 flat entries, supports selection, TXT/JSON/M3U export, copying links and queueing selected items as video or audio.
 - yt-dlp URL inspection, media metadata and available-format parsing.
+- Video quality profiles: Video Best, Video Balanced (1080p/H.264/MP4), Video Small (720p/H.264/MP4), Manual/current, plus three saved custom profile slots.
+- Audio profiles: Original, Balanced (M4A/192 Kbps), HQ (M4A/320 Kbps), Data Saver (Opus/96 Kbps) and Lossless (FLAC). Custom profile choices are snapshotted on download tasks so retries retain the same profile even after a custom slot is overwritten.
 - Video/audio download queue with progress, cancellation, retry and persistent history.
+- Advanced yt-dlp download options for manual/automatic subtitles, subtitle language patterns and embedding, SponsorBlock categories, thumbnail saving/embedding, metadata/chapter embedding, multi-audio streams, MKV remux, chapter splitting, download archive and portable filenames.
+- Bilibili downloads have bounded backup-stream recovery through a Kirin yt-dlp extractor plugin. The plugin is installed atomically under the Windows user data directory and does not alter formats, cookies or downloader choices.
 - Thumbnail preview and export as JPG, PNG or WebP.
+- Media Inspector reads local media metadata and audio/video/subtitle tracks with FFprobe.
+- Metadata Editor writes title, artist, album, date and genre to a separate stream-copied output; audio cover art can be replaced without re-encoding.
+- Chapter / Clip Maker reads embedded chapters, splits chapter files or creates a manual clip using FFmpeg stream-copy.
 - Local media conversion using FFmpeg with Android-derived presets, codecs, containers, trim, bitrate, resolution, FPS, metadata and subtitle controls.
 - Manga Converter supports ZIP → CBZ, CBZ → ZIP, ZIP → PDF and CBZ → PDF with natural page sorting, junk-file removal and optional ComicInfo.xml.
 - Custom Commands runs saved yt-dlp option templates against multiple URLs, with built-in presets, live task output, progress, cancellation, retry and task logs.
 - Gallery-DL Codeberg updater, isolated Python venv, URL inspection, extractor diagnostics, config, cookies, cache, export filters, history and sandboxed downloads.
 
-Dedicated cookie profiles, update UI and other advanced settings remain pending in More Tools.
+The existing Manga Converter and Gallery-DL code is preserved but deferred from the current porting phase. Video and yt-dlp parity is the active priority; those modules will be resumed afterward.
 
 ## Requirements
 
@@ -37,8 +44,8 @@ Dedicated cookie profiles, update UI and other advanced settings remain pending 
 - Gradle 9.8.1
 - Python 3.9+ (for Gallery-DL; selected Python is only used to create KirinDL's private venv)
 - yt-dlp.exe (for media downloads, Kirin Search, Video Information and Comment Download)
-- ffmpeg.exe (for downloads requiring merge, audio conversion, WebP thumbnails and media conversion)
-- ffprobe.exe (optional; enables converter percentage progress)
+- ffmpeg.exe (for downloads requiring merge, audio profile conversion, subtitle embedding/conversion, SponsorBlock post-processing, MKV/chapter processing, thumbnail embedding and media tools)
+- ffprobe.exe (required for Media Inspector and embedded chapter reading; optional converter percentage progress)
 
 Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Settings. Gallery-DL source is fetched from Codeberg when installed; its Python bridge dependencies are installed only inside the private venv. No Python packages are installed globally. Cookie profile files use the Netscape format and are stored as plaintext under the current Windows user profile; protect the Windows account and never share exported cookie files.
 
@@ -59,6 +66,7 @@ Place yt-dlp.exe and ffmpeg.exe in runtime/tools/ or configure their paths in Se
 - Downloads: %USERPROFILE%\\Downloads\\KirinDL
 - Thumbnails: %USERPROFILE%\\Downloads\\KirinDL\\Thumbnails
 - Converted media: %USERPROFILE%\\Downloads\\KirinDL\\Media Converter
+- Media utility outputs: %USERPROFILE%\\Downloads\\KirinDL\\Metadata Editor and %USERPROFILE%\\Downloads\\KirinDL\\Clips
 - Manga output: %USERPROFILE%\\Downloads\\KirinDL\\Manga Converter
 - Command templates: %LOCALAPPDATA%\\KirinDL\\commands\\templates.json
 - Playlist exports can be copied from the extractor screen or saved from the clipboard.
