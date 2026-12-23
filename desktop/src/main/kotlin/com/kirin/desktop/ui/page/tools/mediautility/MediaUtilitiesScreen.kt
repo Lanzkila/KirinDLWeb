@@ -17,7 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -198,7 +198,7 @@ private fun MediaInspectorScreen(engine: MediaUtilityEngine, onBack: () -> Unit)
                 Text("Tracks", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 if (media.tracks.isEmpty()) Text("No stream tracks were reported.")
                 media.tracks.forEachIndexed { index, track ->
-                    if (index > 0) HorizontalDivider()
+                    if (index > 0) Divider()
                     Text(
                         (track.index + 1).toString() + ". " + track.type + " · " + track.codec,
                         fontWeight = FontWeight.Medium,
@@ -494,8 +494,7 @@ private fun StatusText(value: String) {
 private fun chooseFile(title: String, imagesOnly: Boolean = false): Path? {
     val chooser = JFileChooser().apply {
         dialogTitle = title
-        isFileSelectionEnabled = true
-        isDirectorySelectionEnabled = false
+        fileSelectionMode = JFileChooser.FILES_ONLY
         isAcceptAllFileFilterUsed = !imagesOnly
         if (imagesOnly) {
             fileFilter = FileNameExtensionFilter("Images (JPG, PNG, WebP)", "jpg", "jpeg", "png", "webp")
