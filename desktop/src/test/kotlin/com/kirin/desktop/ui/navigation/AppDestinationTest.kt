@@ -19,7 +19,7 @@ class AppDestinationTest {
         assertEquals(
             listOf(
                 "Home", "Downloads", "History", "Kirin Search", "Global Feed", "Cookie Profiles", "Batch URL Import", "Video Information", "Comment Download", "Thumbnails",
-                "Media Converter", "Gallery-DL", "Python Runtime", "More Tools", "Settings", "Appearance", "Language & Locale", "Security", "Troubleshooting", "About",
+                "Media Converter", "Manga Converter", "Gallery-DL", "Python Runtime", "More Tools", "Settings", "Appearance", "Language & Locale", "Security", "Troubleshooting", "About",
             ),
             AppDestination.entries.map(AppDestination::title),
         )
