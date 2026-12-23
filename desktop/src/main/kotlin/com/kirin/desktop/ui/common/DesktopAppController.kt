@@ -159,6 +159,41 @@ class DesktopAppController {
             errorMessage = "Aria2 connections must be 2, 4, 8, 16 or 32."
             return
         }
+        if (settings.downloadSubtitles &&
+            (!settings.manualSubtitles && !settings.automaticSubtitles)
+        ) {
+            errorMessage = "Choose manual/original subtitles, automatic subtitles, or both."
+            return
+        }
+        if (settings.downloadSubtitles &&
+            (settings.subtitleLanguages.isBlank() || settings.subtitleLanguages.length > 200)
+        ) {
+            errorMessage = "Subtitle language pattern must contain 1–200 characters."
+            return
+        }
+        if (settings.subtitleOutputFormat.lowercase() !in setOf("original", "srt", "vtt", "ass", "lrc")) {
+            errorMessage = "Subtitle output must be original, srt, vtt, ass or lrc."
+            return
+        }
+        if (settings.sponsorBlockEnabled) {
+            val allowedCategories = setOf(
+                "sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "filler",
+                "music_offtopic", "poi_highlight", "exclusive_access", "chapter",
+            )
+            val categories = settings.sponsorBlockCategories.split(',')
+                .map(String::trim)
+                .filter(String::isNotBlank)
+            if (categories.isEmpty() || categories.any { it !in allowedCategories }) {
+                errorMessage = "SponsorBlock categories contain an unsupported value."
+                return
+            }
+        }
+        if (settings.customVideoTitle.length > 256 ||
+            settings.customVideoTitle.any(Char::isISOControl)
+        ) {
+            errorMessage = "Replacement title must be at most 256 printable characters."
+            return
+        }
 
         settings = settings.copy(audioFormat = audioFormat)
         runCatching { store.saveSettings(settings) }
