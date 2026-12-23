@@ -35,6 +35,7 @@ import com.kirin.desktop.ui.DesktopAppController
 @Composable
 fun DashboardScreen(controller: DesktopAppController, downloads: List<DownloadItem>) {
     var profileExpanded by remember(controller.selectedKind) { mutableStateOf(false) }
+    var customSaveExpanded by remember { mutableStateOf(false) }
     val activeCount = downloads.count {
         it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.DOWNLOADING
     }
@@ -112,7 +113,10 @@ fun DashboardScreen(controller: DesktopAppController, downloads: List<DownloadIt
                         expanded = profileExpanded,
                         onDismissRequest = { profileExpanded = false },
                     ) {
-                        DownloadProfiles.forKind(controller.selectedKind).forEach { profile ->
+                        DownloadProfiles.forKind(
+                        controller.selectedKind,
+                        controller.settings.customDownloadProfiles,
+                    ).forEach { profile ->
                             DropdownMenuItem(
                                 text = { Text(profile.name) },
                                 onClick = {
@@ -127,6 +131,23 @@ fun DashboardScreen(controller: DesktopAppController, downloads: List<DownloadIt
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    OutlinedButton(onClick = { customSaveExpanded = true }) {
+                        Text("Save profile")
+                    }
+                    DropdownMenu(
+                        expanded = customSaveExpanded,
+                        onDismissRequest = { customSaveExpanded = false },
+                    ) {
+                        DownloadProfiles.customSlotIds.forEach { slotId ->
+                            DropdownMenuItem(
+                                text = { Text(DownloadProfiles.customSlotLabel(slotId)) },
+                                onClick = {
+                                    controller.saveCurrentProfileToCustom(slotId)
+                                    customSaveExpanded = false
+                                },
+                            )
+                        }
+                    }
                 }
 
                 controller.errorMessage?.let {
