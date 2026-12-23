@@ -1,6 +1,8 @@
 package com.kirin.desktop.download
 
 import com.kirin.desktop.data.DesktopStore
+import com.kirin.desktop.data.DesktopSettings
+import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.data.DownloadStatus
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
@@ -182,4 +184,57 @@ class DownloadManagerTest {
             return EngineDownloadResult("C:/Downloads/queue-test.mp4")
         }
     }
+
+    @Test
+    fun selectedProfileIsStoredOnTaskAndPreservedWhenRetried() = runBlocking {
+        val directory = Files.createTempDirectory("kirindl-profile-retry")
+        val store = DesktopStore(directory)
+        store.saveSettings(DesktopSettings(selectedDownloadProfileId = DownloadProfiles.AUDIO_HQ))
+        val engine = FailOnceDesktopEngine()
+        val manager = DownloadManager(store = store, engine = engine)
+
+        try {
+            val taskId = manager.enqueue(
+                url = "https://example.com/audio",
+                info = MediaMetadata(title = "Profile retry", originalUrl = "https://example.com/audio"),
+                kind = MediaKind.AUDIO,
+                formatId = null,
+            )
+            val failed = withTimeout(5000) {
+                manager.items.first { items ->
+                    items.any { it.id == taskId && it.status == DownloadStatus.FAILED }
+                }.first { it.id == taskId }
+            }
+            assertEquals(DownloadProfiles.AUDIO_HQ, failed.profileId)
+
+            val retryId = manager.retry(taskId)
+            assertNotNull(retryId)
+            val completed = withTimeout(5000) {
+                manager.items.first { items ->
+                    items.any { it.id == retryId && it.status == DownloadStatus.COMPLETED }
+                }.first { it.id == retryId }
+            }
+            assertEquals(DownloadProfiles.AUDIO_HQ, completed.profileId)
+        } finally {
+            manager.close()
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    private class FailOnceDesktopEngine : DesktopMediaEngine {
+        private val calls = AtomicInteger()
+
+        override fun checkYtDlp() = EngineStatus(true, version = "test", message = "ready")
+        override fun checkFfmpeg() = EngineStatus(true, version = "test", message = "ready")
+        override suspend fun inspect(url: String) = MediaMetadata(title = "test", originalUrl = url)
+
+        override suspend fun download(
+            item: com.kirin.desktop.data.DownloadItem,
+            onProgress: (DownloadProgress) -> Unit,
+        ): EngineDownloadResult {
+            if (calls.incrementAndGet() == 1) throw IllegalStateException("expected test failure")
+            return EngineDownloadResult("C:/Downloads/profile-retry.m4a")
+        }
+    }
+
 }
