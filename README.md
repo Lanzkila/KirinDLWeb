@@ -26,6 +26,9 @@ This desktop edition continues the KirinDL fork lineage. Original upstream copyr
 - Video/audio download queue with progress, cancellation, retry and persistent history.
 - Advanced yt-dlp download options for manual/automatic subtitles, subtitle language patterns and embedding, SponsorBlock categories, thumbnail saving/embedding, metadata/chapter embedding, multi-audio streams, MKV remux, chapter splitting, download archive and portable filenames.
 - Bilibili downloads have bounded backup-stream recovery through a Kirin yt-dlp extractor plugin. The plugin is installed atomically under the Windows user data directory and does not alter formats, cookies or downloader choices.
+- Extractor Health remembers the last yt-dlp extractor for each host and explains when a previously working extractor is no longer available upstream.
+- Instagram Reel and Live URLs route to yt-dlp; ambiguous /p/ posts are inspected and accepted only when they expose a video stream. Photo/profile/story routes display a clear message while the Gallery-DL fallback remains deferred.
+- Download queue retries transient network failures up to three times with bounded delay. Cancellation, storage/format errors and already-exhausted Bilibili recovery are never retried.
 - Thumbnail preview and export as JPG, PNG or WebP.
 - Media Inspector reads local media metadata and audio/video/subtitle tracks with FFprobe.
 - Metadata Editor writes title, artist, album, date and genre to a separate stream-copied output; audio cover art can be replaced without re-encoding.

@@ -21,7 +21,7 @@
 ## Android-to-Desktop port
 [DONE] Align desktop source folders with KirinDL Android task grouping while retaining the desktop-owned `com.kirin.desktop` namespace.
 [WIP] Port the Android home workflow, URL preflight, media metadata and format model.
-[WIP] Complete parity tests for desktop yt-dlp execution, download queue, progress, cancellation and retry.
+[WIP] Complete parity tests for desktop yt-dlp execution, download queue, progress, cancellation, bounded network retry and process recovery.
 [WIP] Complete migration and persistence tests for desktop settings, download history and per-task download-profile snapshots.
 [WIP] Port YouTube thumbnail URL parsing, max-resolution fallback, JPG/PNG/WebP export and Windows-safe naming.
 [WIP] Complete Android-derived Media Converter and video utility parity, including codec/container presets, batch files, trim, metadata, subtitle handling and process-progress tests.
@@ -39,14 +39,16 @@
 [WIP] Port Playlist / Channel Extractor with bounded yt-dlp collection parsing, selection, copy, TXT/JSON/M3U export and queue integration.
 [WIP] Validate Global Feed site-specific collection metadata and source profiles against Android.
 
-[WIP] Complete YouTube verification recovery, Bilibili backup-stream recovery and advanced yt-dlp network/download options.
+[DONE] Port bounded Bilibili backup-stream recovery with a desktop-managed yt-dlp plugin.
+[DONE] Add desktop extractor health history and Instagram Reel/Live video routing with /p/ stream validation.
+[WIP] Complete YouTube verification recovery and advanced yt-dlp network/download option parity.
 [WIP] Port desktop Appearance, locale preferences, local app lock, diagnostics and About equivalents; full UI localization remains pending.
 
 ## Runtime and reliability
 [WIP] Complete runtime discovery and availability checks for yt-dlp, FFmpeg and FFprobe from runtime/tools, configured paths or Windows PATH.
 [WIP] Isolate Gallery-DL Python packages and Requests in an application-owned virtual environment.
 [WIP] Add app-managed Python 3.14 installation via the official Python Install Manager, with staged Python/venv/pip validation before activation.
-[WIP] Add bounded structured process logs, interrupted-task recovery events and live configurable download concurrency.
+[WIP] Add bounded structured process logs, interrupted-task recovery events, bounded transient network retries and live configurable download concurrency.
 [WIP] Add download pause/resume by stopping the yt-dlp process tree and resuming saved partial files/fragments.
 [TODO] Add automated tests for queue lifecycle, process cancellation and persistent recovery.
 

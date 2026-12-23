@@ -7,12 +7,14 @@ import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
 import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.data.DownloadProfilePreset
+import com.kirin.desktop.engine.BilibiliRecoveryException
 import com.kirin.desktop.engine.DesktopMediaEngine
 import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineDownloadResult
 import com.kirin.desktop.engine.YtDlpEngine
 import com.kirin.desktop.diagnostics.ProcessLogEntry
 import com.kirin.desktop.diagnostics.ProcessLogStore
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -22,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -30,6 +33,8 @@ class DownloadManager(
     private val store: DesktopStore = DesktopStore(),
     private val engine: DesktopMediaEngine = YtDlpEngine(store),
     private val processLogs: ProcessLogStore = ProcessLogStore(),
+    private val retryDelayMillis: Long = DEFAULT_RETRY_DELAY_MILLIS,
+    private val maxAutoRetries: Int = MAX_AUTO_RETRIES,
 ) {
     private val lock = Any()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -43,6 +48,12 @@ class DownloadManager(
     val items: StateFlow<List<DownloadItem>> = mutableItems
 
     init {
+        require(retryDelayMillis in 0L..MAX_RETRY_DELAY_MILLIS) {
+            "Retry delay must be between 0 and $MAX_RETRY_DELAY_MILLIS milliseconds."
+        }
+        require(maxAutoRetries in 0..MAX_AUTO_RETRIES) {
+            "Automatic retry count must be between 0 and $MAX_AUTO_RETRIES."
+        }
         mutableItems.value
             .filter { it.error == INTERRUPTED_DOWNLOAD_ERROR }
             .forEach { item ->
@@ -226,9 +237,7 @@ class DownloadManager(
                         }
                     }
 
-                    val result = engine.download(item) { progress ->
-                        applyProgress(item.id, progress)
-                    }
+                    val result = downloadWithNetworkRetry(item, startedAtNanos)
 
                     synchronized(lock) {
                         if (pauseRequests.contains(item.id)) {
@@ -297,6 +306,43 @@ class DownloadManager(
         job.start()
     }
 
+    private suspend fun downloadWithNetworkRetry(
+        item: DownloadItem,
+        startedAtNanos: Long,
+    ): EngineDownloadResult {
+        for (attempt in 0..maxAutoRetries) {
+            try {
+                return engine.download(item) { progress ->
+                    applyProgress(item.id, progress)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (attempt >= maxAutoRetries || !isRetryableNetworkFailure(error)) {
+                    throw error
+                }
+                val nextAttempt = attempt + 1
+                recordProcessEvent(
+                    item = item,
+                    event = "retrying",
+                    status = DownloadStatus.DOWNLOADING.name.lowercase(),
+                    startedAtNanos = startedAtNanos,
+                    detail = "Transient network failure. Retry $nextAttempt/$maxAutoRetries: " +
+                        (error.message ?: error::class.simpleName.orEmpty()).take(300),
+                )
+                delay(retryDelayMillis)
+            }
+        }
+        throw IllegalStateException("Download retry loop ended without a result.")
+    }
+
+    private fun isRetryableNetworkFailure(error: Exception): Boolean {
+        if (error is BilibiliRecoveryException || error is CancellationException) return false
+        val message = error.message.orEmpty().lowercase(Locale.ROOT)
+        if (NON_RETRYABLE_ERROR_KEYWORDS.any(message::contains)) return false
+        return NETWORK_ERROR_KEYWORDS.any(message::contains)
+    }
+
     private fun finishTaskStoppedLocked(
         item: DownloadItem,
         startedAtNanos: Long,
@@ -360,7 +406,21 @@ class DownloadManager(
 
     private companion object {
         const val MAX_CONCURRENT_DOWNLOADS = 8
+        const val DEFAULT_RETRY_DELAY_MILLIS = 5_000L
+        const val MAX_RETRY_DELAY_MILLIS = 60_000L
+        const val MAX_AUTO_RETRIES = 3
         const val INTERRUPTED_DOWNLOAD_ERROR = "Download was interrupted when KirinDL was closed."
+        val NETWORK_ERROR_KEYWORDS = listOf(
+            "unable to connect", "connection reset", "timed out", "connect timed out",
+            "http error 5", "network is unreachable", "nodename nor servname",
+            "failed to establish", "remotedisconnected", "sslerror",
+            "remote end closed connection", "got eof from the server",
+            "incompleteread", "more expected",
+        )
+        val NON_RETRYABLE_ERROR_KEYWORDS = listOf(
+            "no space left", "permission denied", "http error 429", "http error 451",
+            "requested format is not available", "postprocessing:",
+        )
     }
 
     private inline fun updateItem(

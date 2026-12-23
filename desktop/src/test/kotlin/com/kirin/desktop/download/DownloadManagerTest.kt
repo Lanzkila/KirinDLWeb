@@ -259,4 +259,118 @@ class DownloadManagerTest {
         }
     }
 
+
+    @Test
+    fun retriesTransientNetworkFailuresThenCompletesAndLogsEachRetry() = runBlocking {
+        val directory = Files.createTempDirectory("kirindl-network-retry")
+        val calls = AtomicInteger()
+        val logs = ProcessLogStore(directory.resolve("logs"))
+        val manager = DownloadManager(
+            store = DesktopStore(directory),
+            engine = ScriptedRetryEngine(calls) { attempt ->
+                if (attempt < 3) throw IllegalStateException("HTTP Error 503: Service Unavailable")
+                EngineDownloadResult("C:/Downloads/retried.mp4")
+            },
+            processLogs = logs,
+            retryDelayMillis = 1L,
+            maxAutoRetries = 3,
+        )
+
+        try {
+            val id = manager.enqueue(
+                "https://example.com/retry",
+                MediaMetadata(title = "retry", originalUrl = "https://example.com/retry"),
+                MediaKind.VIDEO,
+                null,
+            )
+            val completed = withTimeout(5_000) {
+                manager.items.first { items ->
+                    items.any { it.id == id && it.status == DownloadStatus.COMPLETED }
+                }.first { it.id == id }
+            }
+            assertEquals(3, calls.get())
+            assertEquals(2, logs.readRecent().count { it.taskId == id && it.event == "retrying" })
+            assertEquals("C:/Downloads/retried.mp4", completed.outputFile)
+        } finally {
+            manager.close()
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun capsAutomaticRetriesAndDoesNotRetryBilibiliRecoveryException() = runBlocking {
+        val networkDirectory = Files.createTempDirectory("kirindl-network-retry-bound")
+        val networkCalls = AtomicInteger()
+        val networkManager = DownloadManager(
+            store = DesktopStore(networkDirectory),
+            engine = ScriptedRetryEngine(networkCalls) {
+                throw IllegalStateException("Remote end closed connection without response")
+            },
+            processLogs = ProcessLogStore(networkDirectory.resolve("logs")),
+            retryDelayMillis = 1L,
+            maxAutoRetries = 2,
+        )
+        try {
+            val id = networkManager.enqueue(
+                "https://example.com/retry-bound",
+                MediaMetadata(title = "retry-bound", originalUrl = "https://example.com/retry-bound"),
+                MediaKind.VIDEO,
+                null,
+            )
+            withTimeout(5_000) {
+                networkManager.items.first { items ->
+                    items.any { it.id == id && it.status == DownloadStatus.FAILED }
+                }
+            }
+            assertEquals(3, networkCalls.get())
+        } finally {
+            networkManager.close()
+            networkDirectory.toFile().deleteRecursively()
+        }
+
+        val bilibiliDirectory = Files.createTempDirectory("kirindl-bilibili-no-retry")
+        val bilibiliCalls = AtomicInteger()
+        val bilibiliManager = DownloadManager(
+            store = DesktopStore(bilibiliDirectory),
+            engine = ScriptedRetryEngine(bilibiliCalls) {
+                throw BilibiliRecoveryException(3, IllegalStateException("Got EOF from the server."))
+            },
+            processLogs = ProcessLogStore(bilibiliDirectory.resolve("logs")),
+            retryDelayMillis = 1L,
+            maxAutoRetries = 3,
+        )
+        try {
+            val url = "https://www.bilibili.com/video/BV1Eepu6nEog"
+            val id = bilibiliManager.enqueue(
+                url,
+                MediaMetadata(title = "Bilibili", originalUrl = url),
+                MediaKind.VIDEO,
+                null,
+            )
+            withTimeout(5_000) {
+                bilibiliManager.items.first { items ->
+                    items.any { it.id == id && it.status == DownloadStatus.FAILED }
+                }
+            }
+            assertEquals(1, bilibiliCalls.get())
+        } finally {
+            bilibiliManager.close()
+            bilibiliDirectory.toFile().deleteRecursively()
+        }
+    }
+
+    private class ScriptedRetryEngine(
+        private val calls: AtomicInteger,
+        private val action: (Int) -> EngineDownloadResult,
+    ) : DesktopMediaEngine {
+        override fun checkYtDlp() = EngineStatus(true, version = "test", message = "ready")
+        override fun checkFfmpeg() = EngineStatus(true, version = "test", message = "ready")
+        override suspend fun inspect(url: String) = MediaMetadata(title = "test", originalUrl = url)
+
+        override suspend fun download(
+            item: com.kirin.desktop.data.DownloadItem,
+            onProgress: (DownloadProgress) -> Unit,
+        ): EngineDownloadResult = action(calls.incrementAndGet())
+    }
+
 }

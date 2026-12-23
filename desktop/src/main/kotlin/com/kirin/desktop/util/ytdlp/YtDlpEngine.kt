@@ -71,6 +71,7 @@ interface DesktopMediaEngine {
 
 class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
     private val json = Json { ignoreUnknownKeys = true }
+    private val extractorHealth = ExtractorHealthStore()
 
     override fun checkYtDlp(): EngineStatus = checkExecutable(
         store.loadSettings().ytDlpExecutable,
@@ -92,6 +93,12 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
 
     override suspend fun inspect(url: String): MediaMetadata {
         val validUrl = validateMediaUrl(url)
+        if (InstagramMediaRouting.routeFor(validUrl) == InstagramMediaRouting.Route.DEFERRED_GALLERY_ROUTE) {
+            throw IllegalArgumentException(
+                "This Instagram link is a photo, profile or story route. Gallery-DL fallback is deferred; " +
+                    "only Reel and Live video links are currently supported.",
+            )
+        }
         val executable = resolveExecutable(
             store.loadSettings().ytDlpExecutable,
             listOf("yt-dlp.exe", "yt-dlp"),
@@ -123,7 +130,10 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 ),
             )
         }
-        return parseMetadata(output.stdout, validUrl)
+        val metadata = parseMetadata(output.stdout, validUrl)
+        extractorHealth.remember(validUrl, metadata.extractor.orEmpty())
+        InstagramMediaRouting.validateVideoRoute(validUrl, metadata)
+        return metadata
     }
 
     suspend fun fetchCollectionJson(
@@ -885,7 +895,12 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
     private fun formatFailure(url: String, error: String, fallback: String, cookieProfilesEnabled: Boolean): String {
         val detail = error.takeLast(1_800).ifBlank { fallback }
         val guidance = YouTubeRequestRecovery.verificationGuidance(url, detail, cookieProfilesEnabled)
-        return if (guidance == null) detail else guidance + "\n\nOriginal yt-dlp error: " + detail
+        val withGuidance = if (guidance == null) detail else {
+            guidance + "\n\nOriginal yt-dlp error: " + detail
+        }
+        return extractorHealth.decorateFailure(url, IllegalStateException(withGuidance))
+            .message
+            ?: withGuidance
     }
 
     private suspend fun runCapture(
