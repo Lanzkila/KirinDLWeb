@@ -10,6 +10,9 @@ import kotlin.test.assertTrue
 class MediaUtilityEngineTest {
     private val engine = MediaUtilityEngine()
 
+    private fun normalizedPath(value: String): String =
+        Path.of(value).toAbsolutePath().normalize().toString()
+
     @Test
     fun probeArgumentsUseJsonAndSeparateFilePathArgument() {
         val command = engine.buildProbeCommand("C:/tools/ffprobe.exe", Path.of("C:/Media/file with space.mp4"))
@@ -17,7 +20,7 @@ class MediaUtilityEngineTest {
         assertTrue(command.contains("-show_streams"))
         assertTrue(command.contains("-show_chapters"))
         assertTrue(command.contains("json"))
-        assertEquals("C:/Media/file with space.mp4", command.last())
+        assertEquals(normalizedPath("C:/Media/file with space.mp4"), command.last())
     }
 
     @Test
@@ -100,7 +103,7 @@ class MediaUtilityEngineTest {
             MetadataEdits(removeExisting = true),
             Path.of("C:/Media/cover.jpg"),
         )
-        assertTrue(command.contains("C:/Media/cover.jpg"))
+        assertTrue(command.contains(normalizedPath("C:/Media/cover.jpg")))
         assertTrue(command.contains("0:a?"))
         assertTrue(command.contains("1:v:0"))
         assertTrue(command.contains("attached_pic"))
@@ -123,7 +126,7 @@ class MediaUtilityEngineTest {
         assertTrue(command.contains("9.500"))
         assertTrue(command.contains("-c"))
         assertTrue(command.contains("copy"))
-        assertEquals("C:/Media/clip.mkv", command.last())
+        assertEquals(normalizedPath("C:/Media/clip.mkv"), command.last())
     }
 
     @Test
