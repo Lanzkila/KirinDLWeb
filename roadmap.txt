@@ -5,8 +5,8 @@
 [DONE] Keep Android source and Android release workflows isolated in Lanzkila/KirinDL.
 
 ## Repository structure
-[WIP] Rename the Gradle application module and source folder from `desktopApp/` to `desktop/`; validate Windows CI after the move.
-[WIP] Remove unused placeholder-only config, engine, packaging and root tests folders; verify all active paths and Windows CI.
+[DONE] Rename the Gradle application module and source folder from `desktopApp/` to `desktop/`; Windows CI passed.
+[DONE] Remove unused placeholder-only config, engine, packaging and root tests folders; verify active paths and Windows CI.
 
 ## Desktop foundation
 [DONE] Establish Kotlin/JVM + Compose Multiplatform Desktop build.
@@ -14,7 +14,7 @@
 [TODO] Add final application icon and verify installer metadata.
 
 ## Android-to-Desktop port
-[WIP] Align the desktop source folder grouping with KirinDL Android while retaining the desktop-owned `com.kirin.desktop` namespace.
+[DONE] Align desktop source folders with KirinDL Android task grouping while retaining the desktop-owned `com.kirin.desktop` namespace.
 [WIP] Port the Android home workflow, URL preflight, media metadata and format model.
 [WIP] Implement desktop yt-dlp execution, download queue, progress, cancellation and retry.
 [WIP] Add persistent desktop settings and download history.
