@@ -71,7 +71,7 @@ class SavedSourcesEngineTest {
         assertNull(engine.classifySourceUrl("ftp://example.org/collection"))
         assertNull(engine.classifySourceUrl("https://user@example.org/collection"))
         assertNull(engine.classifySourceUrl("https://youtube.com/shorts/abcdefghijk"))
-        assertNull(engine.classifySourceUrl("https://youtube.com.example.org/@creator"))
+        assertEquals(SavedSourceKind.GENERIC_COLLECTION, engine.classifySourceUrl("https://youtube.com.example.org/@creator"))
     }
 
     @Test
