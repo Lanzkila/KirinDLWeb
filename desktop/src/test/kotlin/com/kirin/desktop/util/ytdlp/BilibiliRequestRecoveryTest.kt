@@ -172,28 +172,26 @@ class BilibiliRequestRecoveryTest {
     @Test
     fun aFailedRefreshCannotReuseThePreviousAttemptsMarker() = runBlocking {
         var calls = 0
-        val error = assertFailsWith<IllegalStateException> {
-            BilibiliRequestRecovery.execute(
-                url = sourceUrl,
-                command = listOf("yt-dlp.exe", sourceUrl),
-                pluginDirectory = "C:/plugins",
-                succeeded = { it.exitCode == 0 },
-                diagnostic = { it.output },
-            ) { _, observe ->
-                calls++
-                if (calls == 1) {
-                    observe("[KirinBilibili] backups=2 attempt=0")
-                    observe("Got EOF from the server.")
-                    FakeResult(1, "Got EOF from the server.")
-                } else {
-                    FakeResult(1, "Unable to download JSON: HTTP Error 403")
-                }
+        val result = BilibiliRequestRecovery.execute(
+            url = sourceUrl,
+            command = listOf("yt-dlp.exe", sourceUrl),
+            pluginDirectory = "C:/plugins",
+            succeeded = { it.exitCode == 0 },
+            diagnostic = { it.output },
+        ) { _, observe ->
+            calls++
+            if (calls == 1) {
+                observe("[KirinBilibili] backups=2 attempt=0")
+                observe("Got EOF from the server.")
+                FakeResult(1, "Got EOF from the server.")
+            } else {
+                FakeResult(1, "Unable to download JSON: HTTP Error 403")
             }
         }
 
         assertEquals(2, calls)
-        assertFalse(error is BilibiliRecoveryException)
-        assertTrue(error.message.orEmpty().contains("HTTP Error 403"))
+        assertEquals(1, result.exitCode)
+        assertTrue(result.output.contains("HTTP Error 403"))
     }
 
     @Test
