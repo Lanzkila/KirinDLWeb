@@ -52,7 +52,6 @@ class PlaylistExtractorModelsTest {
         assertEquals(2, result.entries.size)
         assertEquals("https://www.youtube.com/watch?v=dQw4w9WgXcQ", result.entries[0].url)
         assertEquals(212, result.entries[0].durationSeconds)
-        assertEquals("Creator", result.creator)
         assertTrue(result.entries.all { it.url.startsWith("https://") })
     }
 

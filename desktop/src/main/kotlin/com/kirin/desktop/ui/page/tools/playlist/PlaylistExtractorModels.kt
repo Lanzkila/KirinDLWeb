@@ -4,7 +4,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-import com.kirin.desktop.data.MediaKind
 import java.net.URI
 
 data class PlaylistExtractorItem(
@@ -24,6 +23,8 @@ data class PlaylistExtractorResult(
     val entries: List<PlaylistExtractorItem>,
 )
 
+private val playlistJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
 enum class PlaylistExportFormat(val extension: String, val label: String) {
     TXT("txt", "TXT"),
     JSON("json", "JSON"),
@@ -31,8 +32,7 @@ enum class PlaylistExportFormat(val extension: String, val label: String) {
 }
 
 internal fun parsePlaylistCollection(payload: String, sourceUrl: String): PlaylistExtractorResult {
-    val root = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-        .parseToJsonElement(payload) as? kotlinx.serialization.json.JsonObject
+    val root = playlistJson.parseToJsonElement(payload) as? kotlinx.serialization.json.JsonObject
         ?: throw IllegalArgumentException("yt-dlp returned an invalid collection response.")
     val rawEntries = root["entries"] as? kotlinx.serialization.json.JsonArray
         ?: throw IllegalArgumentException("This URL resolved to a single video, not a playlist or channel.")
@@ -44,9 +44,9 @@ internal fun parsePlaylistCollection(payload: String, sourceUrl: String): Playli
             item.stringValue("original_url"),
             item.stringValue("url"),
         ).firstOrNull(String::isNotBlank).orEmpty()
-        val extractor = item.stringValue("extractor_key").ifBlank {
-            item.stringValue("extractor")
-        }
+        val extractor = item.stringValue("extractor_key")
+            .ifBlank { item.stringValue("extractor") }
+            .ifBlank { item.stringValue("ie_key") }
         val url = normalizePlaylistEntryUrl(rawUrl, id, extractor) ?: return@mapNotNull null
         val duration = item["duration"]?.let { value ->
             runCatching { value.jsonPrimitive.doubleOrNull }
