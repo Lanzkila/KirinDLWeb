@@ -17,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,9 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubtitleDownloaderScreen(controller: SubtitleDownloaderController) {
     val state by controller.state.collectAsState()
+    val currentProgress = state.progress
     var formatExpanded by remember { mutableStateOf(false) }
     val languages = state.available?.all.orEmpty()
     val formats = listOf("original", "srt", "vtt", "ass", "lrc")
@@ -158,9 +161,9 @@ fun SubtitleDownloaderScreen(controller: SubtitleDownloaderController) {
                             }
                         }
                     }
-                    if (state.isBusy && state.progress != null) {
+                    if (state.isBusy && currentProgress != null) {
                         LinearProgressIndicator(
-                            progress = state.progress,
+                            progress = currentProgress,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
