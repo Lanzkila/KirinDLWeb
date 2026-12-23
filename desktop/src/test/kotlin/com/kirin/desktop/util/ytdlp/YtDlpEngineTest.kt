@@ -4,6 +4,7 @@ import com.kirin.desktop.data.DesktopSettings
 import com.kirin.desktop.data.DesktopStore
 import com.kirin.desktop.data.DownloadItem
 import com.kirin.desktop.data.DownloadStatus
+import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.data.MediaKind
 import java.nio.file.Files
 import kotlin.test.Test
@@ -172,5 +173,152 @@ class YtDlpEngineTest {
             )
         }
     }
+
+    @Test
+    fun bestVideoProfileUsesQualitySortAndKeepsChapters() {
+        val item = DownloadItem(
+            id = "best-video",
+            url = "https://example.com/video",
+            title = "Best video",
+            kind = MediaKind.VIDEO,
+            profileId = DownloadProfiles.VIDEO_BEST,
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "C:/tools/yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(),
+            outputDirectory = "C:/Downloads/KirinDL",
+            ffmpegExecutable = "C:/tools/ffmpeg.exe",
+        )
+        val formatIndex = args.indexOf("--format")
+        assertTrue(formatIndex >= 0)
+        assertEquals("bv*+ba/best", args[formatIndex + 1])
+        assertTrue(args.contains("-S"))
+        assertTrue(args.contains("res,fps,vcodec,channels,acodec,br"))
+        assertTrue(args.contains("--embed-metadata"))
+        assertTrue(args.contains("--embed-chapters"))
+    }
+
+    @Test
+    fun balancedAndSmallVideoProfilesUseTheirResolutionCapsAndMp4Container() {
+        val profiles = listOf(
+            DownloadProfiles.VIDEO_BALANCED to "1080",
+            DownloadProfiles.VIDEO_SMALL to "720",
+        )
+        profiles.forEach { (profileId, maximumHeight) ->
+            val item = DownloadItem(
+                id = profileId,
+                url = "https://example.com/video",
+                title = profileId,
+                kind = MediaKind.VIDEO,
+                profileId = profileId,
+            )
+            val args = engine().buildDownloadArguments(
+                executable = "yt-dlp.exe",
+                item = item,
+                settings = DesktopSettings(),
+                outputDirectory = "C:/Downloads/KirinDL",
+                ffmpegExecutable = "ffmpeg.exe",
+            )
+            val formatIndex = args.indexOf("--format")
+            assertTrue(formatIndex >= 0)
+            assertTrue(args[formatIndex + 1].contains("height<=$maximumHeight"))
+            assertTrue(args[formatIndex + 1].contains("vcodec^=avc1"))
+            assertTrue(args.contains("--merge-output-format"))
+            assertEquals("mp4", args[args.indexOf("--merge-output-format") + 1])
+        }
+    }
+
+    @Test
+    fun audioOriginalDoesNotForceConversion() {
+        val item = DownloadItem(
+            id = "original-audio",
+            url = "https://example.com/audio",
+            title = "Original audio",
+            kind = MediaKind.AUDIO,
+            profileId = DownloadProfiles.AUDIO_ORIGINAL,
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(),
+            outputDirectory = "C:/Downloads/KirinDL",
+            ffmpegExecutable = null,
+        )
+        assertEquals("ba/b", args[args.indexOf("--format") + 1])
+        assertFalse(args.contains("--extract-audio"))
+        assertFalse(args.contains("--audio-format"))
+    }
+
+    @Test
+    fun audioQualityProfilesUseConfiguredFormatAndBitrate() {
+        val cases = listOf(
+            DownloadProfiles.AUDIO_BALANCED to ("m4a" to "192K"),
+            DownloadProfiles.AUDIO_HQ to ("m4a" to "320K"),
+            DownloadProfiles.AUDIO_DATA_SAVER to ("opus" to "96K"),
+            DownloadProfiles.AUDIO_LOSSLESS to ("flac" to "0"),
+        )
+        cases.forEach { (profileId, expected) ->
+            val item = DownloadItem(
+                id = profileId,
+                url = "https://example.com/audio",
+                title = profileId,
+                kind = MediaKind.AUDIO,
+                profileId = profileId,
+            )
+            val args = engine().buildDownloadArguments(
+                executable = "yt-dlp.exe",
+                item = item,
+                settings = DesktopSettings(),
+                outputDirectory = "C:/Downloads/KirinDL",
+                ffmpegExecutable = "ffmpeg.exe",
+            )
+            assertTrue(args.contains("--extract-audio"))
+            assertEquals(expected.first, args[args.indexOf("--audio-format") + 1])
+            assertEquals(expected.second, args[args.indexOf("--audio-quality") + 1])
+        }
+    }
+
+    @Test
+    fun audioConversionProfilesRequireFfmpegInsteadOfSilentlySkippingConversion() {
+        val item = DownloadItem(
+            id = "audio-hq",
+            url = "https://example.com/audio",
+            title = "Audio HQ",
+            kind = MediaKind.AUDIO,
+            profileId = DownloadProfiles.AUDIO_HQ,
+        )
+        assertFailsWith<IllegalStateException> {
+            engine().buildDownloadArguments(
+                executable = "yt-dlp.exe",
+                item = item,
+                settings = DesktopSettings(),
+                outputDirectory = "C:/Downloads/KirinDL",
+                ffmpegExecutable = null,
+            )
+        }
+    }
+
+    @Test
+    fun manuallySelectedFormatOverridesProfileSelectorAndSorting() {
+        val item = DownloadItem(
+            id = "manual-format",
+            url = "https://example.com/video",
+            title = "Manual",
+            kind = MediaKind.VIDEO,
+            formatId = "137+bestaudio",
+            profileId = DownloadProfiles.VIDEO_BALANCED,
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(),
+            outputDirectory = "C:/Downloads/KirinDL",
+            ffmpegExecutable = "ffmpeg.exe",
+        )
+        assertEquals("137+bestaudio", args[args.indexOf("--format") + 1])
+        assertFalse(args.contains("-S"))
+    }
+
 }
 
