@@ -672,7 +672,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 if (profile.embedThumbnail && ffmpegExecutable != null) {
                     args += listOf("--embed-thumbnail", "--convert-thumbnails", "jpg")
                 }
-                if (profile.embedChapters) args += "--embed-chapters"
+                if (profile.embedChapters && ffmpegExecutable != null) args += "--embed-chapters"
                 if (profile.outputContainer != null && ffmpegExecutable != null) {
                     args += listOf("--merge-output-format", profile.outputContainer)
                 }
