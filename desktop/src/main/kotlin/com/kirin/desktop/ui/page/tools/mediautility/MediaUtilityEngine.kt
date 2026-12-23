@@ -198,7 +198,7 @@ class MediaUtilityEngine(
                         )
                         ensureOutput(result, temporary, "FFmpeg chapter split")
                         moveIntoPlace(temporary, output)
-                        createdOutputs += output
+                        createdOutputs.add(output)
                     } finally {
                         Files.deleteIfExists(temporary)
                     }
