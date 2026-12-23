@@ -5,6 +5,7 @@ import com.kirin.desktop.data.DownloadItem
 import com.kirin.desktop.data.DownloadStatus
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
+import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.engine.DesktopMediaEngine
 import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineDownloadResult
@@ -54,7 +55,17 @@ class DownloadManager(
         store.saveHistory(mutableItems.value)
     }
 
-    fun enqueue(url: String, info: MediaMetadata, kind: MediaKind, formatId: String?): String {
+    fun enqueue(
+        url: String,
+        info: MediaMetadata,
+        kind: MediaKind,
+        formatId: String?,
+        profileId: String? = null,
+    ): String {
+        val selectedProfile = DownloadProfiles.resolve(
+            profileId ?: store.loadSettings().selectedDownloadProfileId,
+            kind,
+        )
         val item = DownloadItem(
             id = UUID.randomUUID().toString(),
             url = url.trim(),
@@ -62,6 +73,7 @@ class DownloadManager(
             uploader = info.uploader,
             kind = kind,
             formatId = formatId,
+            profileId = selectedProfile.id,
         )
         synchronized(lock) {
             val next = listOf(item) + mutableItems.value
@@ -154,7 +166,7 @@ class DownloadManager(
         val old = mutableItems.value.firstOrNull { it.id == id } ?: return null
         if (old.status != DownloadStatus.FAILED && old.status != DownloadStatus.CANCELED) return null
         val info = MediaMetadata(title = old.title, uploader = old.uploader, originalUrl = old.url)
-        return enqueue(old.url, info, old.kind, old.formatId)
+        return enqueue(old.url, info, old.kind, old.formatId, old.profileId)
     }
 
     fun remove(id: String) {
