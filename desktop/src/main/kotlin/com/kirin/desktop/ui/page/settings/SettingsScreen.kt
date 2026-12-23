@@ -334,7 +334,7 @@ fun SettingsScreen(controller: DesktopAppController) {
                 )
                 NetworkSettingRow(
                     "Save thumbnail image",
-                    "Save the source thumbnail beside the downloaded media as PNG.",
+                    "Save the source thumbnail beside the downloaded media. JPEG is used when embedding the cover.",
                     controller.settings.saveThumbnails,
                     onCheckedChange = { enabled -> controller.updateSettings { it.copy(saveThumbnails = enabled) } },
                 )
@@ -349,12 +349,14 @@ fun SettingsScreen(controller: DesktopAppController) {
                     "Use MKV for the final container. Requires FFmpeg.",
                     controller.settings.mergeToMkv,
                     onCheckedChange = { enabled -> controller.updateSettings { it.copy(mergeToMkv = enabled) } },
+                    enabled = controller.settings.selectedMediaKind == com.kirin.desktop.data.MediaKind.VIDEO,
                 )
                 NetworkSettingRow(
                     "Split download by chapters",
                     "Create a separate output file for each embedded chapter. Requires FFmpeg.",
                     controller.settings.splitByChapter,
                     onCheckedChange = { enabled -> controller.updateSettings { it.copy(splitByChapter = enabled) } },
+                    enabled = controller.settings.selectedMediaKind == com.kirin.desktop.data.MediaKind.VIDEO,
                 )
                 OutlinedTextField(
                     value = controller.settings.customVideoTitle,
