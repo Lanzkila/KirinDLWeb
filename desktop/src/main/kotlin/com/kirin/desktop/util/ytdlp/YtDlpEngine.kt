@@ -709,7 +709,13 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 .map(String::trim)
                 .filter(String::isNotBlank)
                 .distinct()
-            require(categories.isNotEmpty()) { "Select at least one SponsorBlock category." }
+            val allowedCategories = setOf(
+                "sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "filler",
+                "music_offtopic", "poi_highlight", "exclusive_access", "chapter",
+            )
+            require(categories.isNotEmpty() && categories.all { it in allowedCategories }) {
+                "SponsorBlock categories contain an unsupported value."
+            }
             args += listOf("--sponsorblock-remove", categories.joinToString(","))
         }
         if (settings.customVideoTitle.isNotBlank()) {
@@ -774,10 +780,11 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             }
         }
 
+        if (settings.saveThumbnails) args += "--write-thumbnail"
         if (embedThumbnail && ffmpegExecutable != null) {
             args += listOf("--convert-thumbnails", "jpg")
         } else if (settings.saveThumbnails) {
-            args += listOf("--write-thumbnail", "--convert-thumbnails", "png")
+            args += listOf("--convert-thumbnails", "png")
         }
         args += validateMediaUrl(item.url)
         return YtDlpNetworkArguments.applyDownload(args, settings, aria2Executable)
