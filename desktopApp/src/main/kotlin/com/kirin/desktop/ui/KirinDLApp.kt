@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,13 +20,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.kirin.desktop.converter.MediaConverterController
 import com.kirin.desktop.comments.CommentDownloadController
+import com.kirin.desktop.converter.MediaConverterController
 import com.kirin.desktop.cookies.CookieProfilesController
 import com.kirin.desktop.gallery.GalleryDlController
+import com.kirin.desktop.security.DesktopSecurityController
 import com.kirin.desktop.sources.SavedSourcesController
 import com.kirin.desktop.ui.components.Sidebar
+import com.kirin.desktop.ui.locale.DesktopLocale
 import com.kirin.desktop.ui.navigation.AppDestination
+import com.kirin.desktop.ui.screens.AboutScreen
+import com.kirin.desktop.ui.screens.AppearanceScreen
 import com.kirin.desktop.ui.screens.BatchUrlImportScreen
 import com.kirin.desktop.ui.screens.CommentDownloadScreen
 import com.kirin.desktop.ui.screens.CookieProfilesScreen
@@ -34,17 +39,31 @@ import com.kirin.desktop.ui.screens.DownloadsScreen
 import com.kirin.desktop.ui.screens.GalleryDlScreen
 import com.kirin.desktop.ui.screens.HistoryScreen
 import com.kirin.desktop.ui.screens.KirinSearchScreen
+import com.kirin.desktop.ui.screens.LanguageScreen
 import com.kirin.desktop.ui.screens.MediaConverterScreen
-import com.kirin.desktop.ui.screens.SettingsScreen
 import com.kirin.desktop.ui.screens.SavedSourcesScreen
+import com.kirin.desktop.ui.screens.SecurityScreen
+import com.kirin.desktop.ui.screens.SecurityUnlockScreen
+import com.kirin.desktop.ui.screens.SettingsScreen
 import com.kirin.desktop.ui.screens.ThumbnailScreen
 import com.kirin.desktop.ui.screens.ToolsScreen
+import com.kirin.desktop.ui.screens.TroubleshootingScreen
 import com.kirin.desktop.ui.screens.VideoInformationScreen
-import com.kirin.desktop.video.VideoInformationController
 import com.kirin.desktop.ui.theme.KirinTheme
+import com.kirin.desktop.video.VideoInformationController
 
 @Composable
 fun KirinDLApp() {
+    val securityController = remember { DesktopSecurityController() }
+    if (securityController.isUnlocked) {
+        DesktopWorkspace(securityController)
+    } else {
+        KirinTheme { SecurityUnlockScreen(securityController) }
+    }
+}
+
+@Composable
+private fun DesktopWorkspace(securityController: DesktopSecurityController) {
     val controller = remember { DesktopAppController() }
     val converterController = remember { MediaConverterController() }
     val galleryController = remember { GalleryDlController() }
@@ -55,7 +74,14 @@ fun KirinDLApp() {
     val downloadItems by controller.downloads.items.collectAsState()
     var selectedDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
 
-    DisposableEffect(controller, converterController, galleryController, videoInformationController, commentDownloadController, savedSourcesController, cookieProfilesController) {
+    LaunchedEffect(controller.settings.localeTag) {
+        DesktopLocale.apply(controller.settings.localeTag)
+    }
+
+    DisposableEffect(
+        controller, converterController, galleryController, videoInformationController,
+        commentDownloadController, savedSourcesController, cookieProfilesController,
+    ) {
         onDispose {
             controller.close()
             converterController.close()
@@ -67,36 +93,23 @@ fun KirinDLApp() {
         }
     }
 
-    KirinTheme {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-        ) {
+    KirinTheme(settings = controller.settings) {
+        Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Sidebar(
                 selectedDestination = selectedDestination,
                 onDestinationSelected = { selectedDestination = it },
             )
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(horizontal = 32.dp, vertical = 24.dp),
+                modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 32.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = selectedDestination.title,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = selectedDestination.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(selectedDestination.title, style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground)
+                    Text(selectedDestination.description, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Box(modifier = Modifier.weight(1f)) {
+                Box(Modifier.weight(1f)) {
                     when (selectedDestination) {
                         AppDestination.DASHBOARD -> DashboardScreen(controller, downloadItems)
                         AppDestination.DOWNLOADS -> DownloadsScreen(controller, downloadItems)
@@ -125,6 +138,11 @@ fun KirinDLApp() {
                         AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
                         AppDestination.TOOLS -> ToolsScreen()
                         AppDestination.SETTINGS -> SettingsScreen(controller)
+                        AppDestination.APPEARANCE -> AppearanceScreen(controller)
+                        AppDestination.LANGUAGE -> LanguageScreen(controller)
+                        AppDestination.SECURITY -> SecurityScreen(securityController)
+                        AppDestination.TROUBLESHOOTING -> TroubleshootingScreen(controller, securityController)
+                        AppDestination.ABOUT -> AboutScreen()
                     }
                 }
             }

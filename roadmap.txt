@@ -26,7 +26,7 @@
 [WIP] Validate Global Feed site-specific collection metadata and source profiles against Android.
 
 [WIP] Port YouTube verification recovery and advanced network settings.
-[TODO] Port appearance, language, security, troubleshooting and About pages with desktop equivalents.
+[WIP] Port desktop Appearance, locale preferences, local app lock, diagnostics and About equivalents; full UI localization remains pending.
 
 ## Runtime and reliability
 [WIP] Discover yt-dlp and FFmpeg from runtime/tools, configured paths or Windows PATH.

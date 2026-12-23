@@ -17,5 +17,10 @@ enum class AppDestination(
     CONVERTER("Media Converter", "Convert local video and audio with FFmpeg."),
     GALLERY_DL("Gallery-DL", "Download image galleries and media collections."),
     TOOLS("More Tools", "Additional KirinDL tools being ported."),
-    SETTINGS("Settings", "Output folder and desktop engine configuration."),
+    SETTINGS("Settings", "Output folder, engine and network configuration."),
+    APPEARANCE("Appearance", "Choose desktop theme mode and accent color."),
+    LANGUAGE("Language & Locale", "Choose locale-sensitive date and number formatting."),
+    SECURITY("Security", "Manage the optional local PIN app lock."),
+    TROUBLESHOOTING("Troubleshooting", "Copy privacy-filtered diagnostics and open issue trackers."),
+    ABOUT("About", "Version, source repositories, licenses and engine links."),
 }

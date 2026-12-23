@@ -89,6 +89,12 @@ data class DownloadItem(
 )
 
 @Serializable
+enum class DesktopThemeMode { SYSTEM, LIGHT, DARK }
+
+@Serializable
+enum class DesktopAccentPreset { BLUE, CYAN, GREEN, VIOLET, AMBER }
+
+@Serializable
 data class DesktopSettings(
     val outputDirectory: String = "",
     val ytDlpExecutable: String = "",
@@ -103,4 +109,7 @@ data class DesktopSettings(
     val forceIpv4: Boolean = false,
     val disableCertificateCheck: Boolean = false,
     val useCookieProfiles: Boolean = true,
+    val themeMode: DesktopThemeMode = DesktopThemeMode.DARK,
+    val accentPreset: DesktopAccentPreset = DesktopAccentPreset.BLUE,
+    val localeTag: String = "",
 )

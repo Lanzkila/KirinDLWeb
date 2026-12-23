@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.kirin.desktop.diagnostics.DesktopDiagnostics
 import com.kirin.desktop.ui.navigation.AppDestination
 
 @Composable
@@ -30,7 +33,7 @@ fun Sidebar(
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(
-            modifier = Modifier.fillMaxHeight().padding(20.dp),
+            modifier = Modifier.fillMaxHeight().padding(20.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -39,7 +42,7 @@ fun Sidebar(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "DESKTOP · 3.2.7",
+                text = "DESKTOP · ${DesktopDiagnostics.APP_VERSION}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -52,12 +55,8 @@ fun Sidebar(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selected) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else Color.Transparent,
-                        contentColor = if (selected) {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        } else MaterialTheme.colorScheme.onSurfaceVariant,
+                        containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                        contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                 ) {
                     Text(
@@ -68,7 +67,7 @@ fun Sidebar(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "Windows · Kotlin Desktop",
                 style = MaterialTheme.typography.labelSmall,
