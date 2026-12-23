@@ -7,6 +7,7 @@ import com.kirin.desktop.data.DesktopSettings
 import com.kirin.desktop.data.DesktopStore
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
+import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.download.DownloadManager
 import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineStatus
@@ -90,7 +91,7 @@ class DesktopAppController {
             else -> selectedFormat.formatId
         }
 
-        downloads.enqueue(info.originalUrl, info, selectedKind, selector)
+        downloads.enqueue(info.originalUrl, info, selectedKind, selector, settings.selectedDownloadProfileId)
         previewInfo = null
         selectedFormatId = null
         actionMessage = "Added to the download queue."
@@ -99,6 +100,30 @@ class DesktopAppController {
 
     fun updateSettings(transform: (DesktopSettings) -> DesktopSettings) {
         settings = transform(settings)
+    }
+
+    fun setSelectedKind(kind: MediaKind) {
+        if (selectedKind == kind) return
+        selectedKind = kind
+        selectedFormatId = null
+        val profile = DownloadProfiles.resolve(settings.selectedDownloadProfileId, kind)
+        if (profile.id != settings.selectedDownloadProfileId) {
+            selectDownloadProfile(profile.id)
+        }
+    }
+
+    fun selectDownloadProfile(profileId: String) {
+        val profile = DownloadProfiles.resolve(profileId, selectedKind)
+        val updated = settings.copy(selectedDownloadProfileId = profile.id)
+        runCatching { store.saveSettings(updated) }
+            .onSuccess {
+                settings = updated
+                actionMessage = profile.name + " profile selected."
+                errorMessage = null
+            }
+            .onFailure { error ->
+                errorMessage = "Could not save download profile: " + (error.message ?: "unknown error")
+            }
     }
 
     fun saveSettings() {
