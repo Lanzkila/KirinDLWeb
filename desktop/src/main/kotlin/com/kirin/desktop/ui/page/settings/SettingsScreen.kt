@@ -40,7 +40,22 @@ import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.ui.DesktopAppController
 
 @Composable
-fun SettingsScreen(controller: DesktopAppController) {
+enum class DesktopSettingsSection(
+    val title: String,
+    val description: String,
+) {
+    GENERAL("General", "Configure yt-dlp, FFmpeg, aria2 and audio conversion."),
+    DIRECTORY("Download directory", "Choose where downloaded videos and audio files are saved."),
+    NETWORK("Network", "Tune transfer limits, concurrency, cookies and connection safety."),
+    FORMAT("Format", "Configure subtitles, output metadata, chapters and post-processing."),
+}
+
+@Composable
+fun SettingsScreen(
+    controller: DesktopAppController,
+    section: DesktopSettingsSection,
+    onNavigateToCookies: (() -> Unit)? = null,
+) {
     val activeProfile = DownloadProfiles.resolve(
         controller.settings.selectedDownloadProfileId,
         controller.settings.selectedMediaKind,
@@ -54,6 +69,13 @@ fun SettingsScreen(controller: DesktopAppController) {
             modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Text(section.title, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                section.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        if (section == DesktopSettingsSection.DIRECTORY) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -87,7 +109,9 @@ fun SettingsScreen(controller: DesktopAppController) {
                 }) { Text("Browse folder") }
             }
         }
+        }
 
+        if (section == DesktopSettingsSection.GENERAL) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -151,15 +175,6 @@ fun SettingsScreen(controller: DesktopAppController) {
                     singleLine = true,
                     label = { Text("Audio conversion format") },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = controller::saveSettings) { Text("Save settings") }
-                    Button(
-                        onClick = controller::refreshEngineStatus,
-                        enabled = !controller.isCheckingEngines,
-                    ) {
-                        Text(if (controller.isCheckingEngines) "Checking..." else "Check engines")
-                    }
-                }
                 Text(
                     "Auto-detection checks runtime/tools and your Windows PATH. Engine executables are not bundled in the source repository.",
                     style = MaterialTheme.typography.bodySmall,
@@ -167,6 +182,9 @@ fun SettingsScreen(controller: DesktopAppController) {
                 )
             }
         }
+        }
+
+        if (section == DesktopSettingsSection.NETWORK) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -265,8 +283,14 @@ fun SettingsScreen(controller: DesktopAppController) {
                 }
                 Text("YouTube retry recovery is bounded and preserves selected formats, playlist options and cookie profiles.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (onNavigateToCookies != null) {
+                    Button(onClick = onNavigateToCookies) { Text("Manage cookie profiles") }
+                }
             }
         }
+        }
+
+        if (section == DesktopSettingsSection.FORMAT) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -416,6 +440,17 @@ fun SettingsScreen(controller: DesktopAppController) {
                     controller.settings.restrictFilenames,
                     onCheckedChange = { enabled -> controller.updateSettings { it.copy(restrictFilenames = enabled) } },
                 )
+            }
+        }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = controller::saveSettings) { Text("Save settings") }
+            Button(
+                onClick = controller::refreshEngineStatus,
+                enabled = !controller.isCheckingEngines,
+            ) {
+                Text(if (controller.isCheckingEngines) "Checking..." else "Check engines")
             }
         }
         controller.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }

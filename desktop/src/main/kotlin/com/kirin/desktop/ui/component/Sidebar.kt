@@ -63,6 +63,21 @@ fun Sidebar(
     onMenuClick: () -> Unit,
     onDestinationSelected: (AppDestination) -> Unit,
 ) {
+    val railDestination = when (selectedDestination) {
+        AppDestination.GENERAL_SETTINGS,
+        AppDestination.DOWNLOAD_DIRECTORY,
+        AppDestination.DOWNLOAD_FORMAT,
+        AppDestination.NETWORK_SETTINGS,
+        AppDestination.APPEARANCE,
+        AppDestination.LANGUAGE,
+        AppDestination.SECURITY,
+        AppDestination.TROUBLESHOOTING,
+        AppDestination.ABOUT,
+        AppDestination.COOKIE_PROFILES -> AppDestination.SETTINGS
+        AppDestination.COMMAND_TEMPLATES -> AppDestination.COMMAND_TASKS
+        else -> selectedDestination
+    }
+
     Surface(
         modifier = Modifier.width(84.dp).fillMaxHeight(),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -91,20 +106,20 @@ fun Sidebar(
 
             RailItem(
                 destination = AppDestination.DASHBOARD,
-                selectedDestination = selectedDestination,
+                selectedDestination = railDestination,
                 icon = Icons.Filled.Download,
                 onClick = onDestinationSelected,
             )
             RailItem(
                 destination = AppDestination.DOWNLOADS,
-                selectedDestination = selectedDestination,
+                selectedDestination = railDestination,
                 icon = Icons.Outlined.Subscriptions,
                 onClick = onDestinationSelected,
             )
             RailItem(
-                destination = AppDestination.KIRIN_SEARCH,
-                selectedDestination = selectedDestination,
-                icon = Icons.Outlined.Search,
+                destination = AppDestination.COMMAND_TASKS,
+                selectedDestination = railDestination,
+                icon = Icons.Outlined.Terminal,
                 onClick = onDestinationSelected,
             )
 
@@ -112,13 +127,13 @@ fun Sidebar(
 
             RailItem(
                 destination = AppDestination.TOOLS,
-                selectedDestination = selectedDestination,
+                selectedDestination = railDestination,
                 icon = Icons.Outlined.Build,
                 onClick = onDestinationSelected,
             )
             RailItem(
                 destination = AppDestination.SETTINGS,
-                selectedDestination = selectedDestination,
+                selectedDestination = railDestination,
                 icon = Icons.Outlined.Settings,
                 onClick = onDestinationSelected,
             )
@@ -184,7 +199,7 @@ fun NavigationDrawerPanel(
                 AppDestination.KIRIN_SEARCH,
                 AppDestination.GLOBAL_FEED,
             ),
-            selectedDestination = selectedDestination,
+            selectedDestination = railDestination,
             onDestinationSelected = onDestinationSelected,
         )
 
@@ -203,7 +218,7 @@ fun NavigationDrawerPanel(
                 AppDestination.GALLERY_DL,
                 AppDestination.MANAGED_PYTHON,
             ),
-            selectedDestination = selectedDestination,
+            selectedDestination = railDestination,
             onDestinationSelected = onDestinationSelected,
         )
 
@@ -214,7 +229,7 @@ fun NavigationDrawerPanel(
                 AppDestination.COMMAND_TEMPLATES,
                 AppDestination.TOOLS,
             ),
-            selectedDestination = selectedDestination,
+            selectedDestination = railDestination,
             onDestinationSelected = onDestinationSelected,
         )
 
@@ -233,7 +248,7 @@ fun NavigationDrawerPanel(
                 AppDestination.TROUBLESHOOTING,
                 AppDestination.ABOUT,
             ),
-            selectedDestination = selectedDestination,
+            selectedDestination = railDestination,
             onDestinationSelected = onDestinationSelected,
         )
     }
@@ -337,6 +352,10 @@ private fun AppDestination.icon(): ImageVector = when (this) {
     AppDestination.MANAGED_PYTHON -> Icons.Outlined.Code
     AppDestination.TOOLS -> Icons.Outlined.Build
     AppDestination.SETTINGS -> Icons.Outlined.Settings
+    AppDestination.GENERAL_SETTINGS -> Icons.Outlined.Settings
+    AppDestination.DOWNLOAD_DIRECTORY -> Icons.Outlined.FolderOpen
+    AppDestination.DOWNLOAD_FORMAT -> Icons.Outlined.Description
+    AppDestination.NETWORK_SETTINGS -> Icons.Outlined.VpnKey
     AppDestination.APPEARANCE -> Icons.Outlined.Palette
     AppDestination.LANGUAGE -> Icons.Outlined.Language
     AppDestination.SECURITY -> Icons.Outlined.Lock

@@ -74,6 +74,8 @@ import com.kirin.desktop.ui.screens.SavedSourcesScreen
 import com.kirin.desktop.ui.screens.SecurityScreen
 import com.kirin.desktop.ui.screens.SecurityUnlockScreen
 import com.kirin.desktop.ui.screens.SettingsScreen
+import com.kirin.desktop.ui.screens.SettingsHomeScreen
+import com.kirin.desktop.ui.screens.DesktopSettingsSection
 import com.kirin.desktop.ui.screens.ThumbnailScreen
 import com.kirin.desktop.ui.screens.ToolsScreen
 import com.kirin.desktop.ui.screens.TroubleshootingScreen
@@ -248,7 +250,25 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                                 AppDestination.GALLERY_DL -> GalleryDlScreen(galleryController)
                                 AppDestination.MANAGED_PYTHON -> ManagedPythonSetupScreen()
                                 AppDestination.TOOLS -> ToolsScreen()
-                                AppDestination.SETTINGS -> SettingsScreen(controller)
+                                AppDestination.SETTINGS -> SettingsHomeScreen { selectedDestination = it }
+                                AppDestination.GENERAL_SETTINGS -> SettingsScreen(
+                                    controller,
+                                    DesktopSettingsSection.GENERAL,
+                                )
+                                AppDestination.DOWNLOAD_DIRECTORY -> SettingsScreen(
+                                    controller,
+                                    DesktopSettingsSection.DIRECTORY,
+                                )
+                                AppDestination.DOWNLOAD_FORMAT -> SettingsScreen(
+                                    controller,
+                                    DesktopSettingsSection.FORMAT,
+                                )
+                                AppDestination.NETWORK_SETTINGS -> SettingsScreen(
+                                    controller,
+                                    DesktopSettingsSection.NETWORK,
+                                ) {
+                                    selectedDestination = AppDestination.COOKIE_PROFILES
+                                }
                                 AppDestination.APPEARANCE -> AppearanceScreen(controller) {
                                     selectedDestination = AppDestination.LANGUAGE
                                 }
