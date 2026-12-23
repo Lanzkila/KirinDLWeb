@@ -342,7 +342,7 @@ fun InteractionSettingsScreen(controller: DesktopAppController) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                androidx.compose.material3.HorizontalDivider()
+                androidx.compose.material3.Divider()
                 ChoiceRow(
                     title = "No default",
                     selected = !rememberPrevious,

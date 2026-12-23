@@ -200,7 +200,7 @@ fun NavigationDrawerPanel(
                 AppDestination.KIRIN_SEARCH,
                 AppDestination.GLOBAL_FEED,
             ),
-            selectedDestination = railDestination,
+            selectedDestination = selectedDestination,
             onDestinationSelected = onDestinationSelected,
         )
 
@@ -219,7 +219,7 @@ fun NavigationDrawerPanel(
                 AppDestination.GALLERY_DL,
                 AppDestination.MANAGED_PYTHON,
             ),
-            selectedDestination = railDestination,
+            selectedDestination = selectedDestination,
             onDestinationSelected = onDestinationSelected,
         )
 
@@ -230,7 +230,7 @@ fun NavigationDrawerPanel(
                 AppDestination.COMMAND_TEMPLATES,
                 AppDestination.TOOLS,
             ),
-            selectedDestination = railDestination,
+            selectedDestination = selectedDestination,
             onDestinationSelected = onDestinationSelected,
         )
 
@@ -249,7 +249,7 @@ fun NavigationDrawerPanel(
                 AppDestination.TROUBLESHOOTING,
                 AppDestination.ABOUT,
             ),
-            selectedDestination = railDestination,
+            selectedDestination = selectedDestination,
             onDestinationSelected = onDestinationSelected,
         )
     }
