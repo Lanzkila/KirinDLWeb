@@ -631,6 +631,10 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 ?.filter(String::isNotBlank)
                 ?.sorted()
                 .orEmpty(),
+            chapters = root["chapters"]?.jsonArrayOrEmpty()?.mapNotNull { value ->
+                val chapter = value as? JsonObject ?: return@mapNotNull null
+                chapter.stringValue("title")?.takeIf(String::isNotBlank)?.take(180)
+            }.orEmpty(),
         )
     }
 
@@ -659,6 +663,9 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             }
         }
         val hasVideoClip = clipStart != null && clipEnd != null
+        val includeAudio = item.includeAudioOverride ?: true
+        val splitByChapter = item.splitByChapterOverride ?: settings.splitByChapter
+        val customVideoTitle = item.customVideoTitleOverride ?: settings.customVideoTitle
         val profile = item.profilePreset?.takeIf {
             it.id == item.profileId && it.kind == item.kind
         } ?: DownloadProfiles.resolve(
@@ -674,14 +681,14 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         val hasSubtitles = settings.downloadSubtitles && (manualSubtitles || automaticSubtitles)
         val subtitleFormat = settings.subtitleOutputFormat.trim().lowercase(Locale.ROOT)
         val embedSubtitles = hasSubtitles && settings.embedSubtitles && item.kind == MediaKind.VIDEO
-        val requiresStreamMerge = item.kind == MediaKind.VIDEO && item.formatId?.contains('+') == true
+        val requiresStreamMerge = item.kind == MediaKind.VIDEO && includeAudio && item.formatId?.contains('+') == true
         val embedMetadata = settings.embedMetadataOverride ?: profile.embedMetadata
         val embedThumbnail = settings.embedThumbnailOverride ?: profile.embedThumbnail
         val embedChapters = settings.embedChaptersOverride ?: profile.embedChapters
         val requiresFfmpeg = profile.audioFormat != null ||
             (settings.embedSubtitles && hasSubtitles && item.kind == MediaKind.VIDEO) ||
             settings.mergeToMkv ||
-            settings.splitByChapter ||
+            splitByChapter ||
             settings.sponsorBlockEnabled ||
             settings.saveThumbnails ||
             settings.mergeAudioStreams ||
@@ -699,9 +706,6 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         }
         require(!settings.embedSubtitles || settings.downloadSubtitles) {
             "Enable Download subtitles before embedding subtitle tracks."
-        }
-        require(!settings.embedSubtitles || manualSubtitles || automaticSubtitles) {
-            "Enable manual or automatic subtitles before embedding them."
         }
         require(!hasSubtitles || subtitleLanguages.isNotBlank()) {
             "Enter a subtitle language or yt-dlp language pattern."
@@ -727,7 +731,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         } else {
             profile.formatSelector
         }
-        val outputTemplate = if (settings.splitByChapter) {
+        val outputTemplate = if (splitByChapter) {
             "%(title).160B [%(id)s] - %(section_number)03d - %(section_title).100B.%(ext)s"
         } else {
             "%(title).180B [%(id)s].%(ext)s"
@@ -764,8 +768,8 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                 AppPaths.dataDirectory().resolve("download-archive.txt").toString(),
             )
         }
-        if (settings.mergeAudioStreams) args += "--audio-multistreams"
-        if (settings.splitByChapter) args += "--split-chapters"
+        if (settings.mergeAudioStreams && includeAudio) args += "--audio-multistreams"
+        if (splitByChapter) args += "--split-chapters"
         if (settings.sponsorBlockEnabled) {
             val categories = settings.sponsorBlockCategories.split(',')
                 .map(String::trim)
@@ -780,8 +784,8 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             }
             args += listOf("--sponsorblock-remove", categories.joinToString(","))
         }
-        if (settings.customVideoTitle.isNotBlank()) {
-            args += listOf("--replace-in-metadata", "title", ".+", settings.customVideoTitle)
+        if (customVideoTitle.isNotBlank()) {
+            args += listOf("--replace-in-metadata", "title", ".+", customVideoTitle)
         }
 
         args += listOf("--format", selector)
@@ -817,7 +821,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
                     args += listOf("--embed-metadata", "--no-embed-info-json")
                 }
                 if (embedThumbnail && ffmpegExecutable != null) args += "--embed-thumbnail"
-                if (embedChapters && !settings.splitByChapter && ffmpegExecutable != null) {
+                if (embedChapters && !splitByChapter && ffmpegExecutable != null) {
                     args += "--embed-chapters"
                 }
                 val outputContainer = when {

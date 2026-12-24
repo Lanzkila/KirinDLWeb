@@ -153,6 +153,9 @@ class DesktopAppController {
         subtitleLanguagesOverride: String? = null,
         manualSubtitlesOverride: Boolean? = null,
         automaticSubtitlesOverride: Boolean? = null,
+        includeAudioOverride: Boolean? = null,
+        splitByChapterOverride: Boolean? = null,
+        customVideoTitleOverride: String? = null,
     ) {
         if (!isMediaKindSelected) {
             errorMessage = "Choose Video or Audio before adding this download."
@@ -182,6 +185,9 @@ class DesktopAppController {
                 subtitleLanguagesOverride = subtitleLanguagesOverride,
                 manualSubtitlesOverride = manualSubtitlesOverride,
                 automaticSubtitlesOverride = automaticSubtitlesOverride,
+                includeAudioOverride = includeAudioOverride,
+                splitByChapterOverride = splitByChapterOverride,
+                customVideoTitleOverride = customVideoTitleOverride,
             )
         }.onSuccess {
             previewInfo = null

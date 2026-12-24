@@ -19,7 +19,7 @@
 [TODO] Resume the existing Manga Converter port after the video phase; do not remove or restructure its current desktop module.
 
 ## Video-first parity checklist
-[WIP] Home URL workflow: input validation, metadata preflight, video/audio mode, Android-style Settings Before Download dialog, preset/custom mode, profile selection, subtitle/save-thumbnail/SponsorBlock options, grouped combined/video-only/audio format picker, explicit stream merging, per-task subtitle language overrides, clip selection, playlist/channel detection and queue confirmation.
+[WIP] Home URL workflow: input validation, metadata preflight, video/audio mode, Android-style Settings Before Download dialog, preset/custom mode, profile selection, subtitle/save-thumbnail/SponsorBlock options, grouped combined/video-only/audio format picker, explicit stream merging, Include Audio, chapter splitting, output renaming, per-task subtitle language overrides, clip selection, playlist/channel detection and queue confirmation.
 [DONE] Route explicit playlist/channel links from Home into the existing bounded collection parser and selectable Playlist/Channel Extractor; single-video watch URLs remain on the normal inspect path.
 [WIP] Video clipping slice: precise mm:ss range selection in Home preview, validated task snapshot, yt-dlp --download-sections / --force-keyframes-at-cuts, FFmpeg requirement and regression coverage.
 [WIP] Download Center: media-only status filters (All, Active, Queue, Paused, Failed, Completed), search, active-first/newest/oldest sorting, task actions, retry failed and clear completed without deleting downloaded files.

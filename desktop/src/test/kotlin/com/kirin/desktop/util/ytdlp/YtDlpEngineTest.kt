@@ -27,6 +27,7 @@ class YtDlpEngineTest {
             "duration":125,
             "subtitles":{"en":[{}],"ja":[{}]},
             "automatic_captions":{"fr":[{}]},
+            "chapters":[{"start_time":0,"end_time":30,"title":"Opening"}],
             "formats":[
                 {
                     "format_id":"18","ext":"mp4","height":720,
@@ -45,6 +46,7 @@ class YtDlpEngineTest {
         assertTrue(info.formats.first().hasAudio)
         assertEquals(listOf("en", "ja"), info.manualSubtitleLanguages)
         assertEquals(listOf("fr"), info.automaticSubtitleLanguages)
+        assertEquals(listOf("Opening"), info.chapters)
     }
 
     @Test
@@ -192,6 +194,37 @@ class YtDlpEngineTest {
         assertEquals("ja,fr", args[args.indexOf("--sub-langs") + 1])
         assertTrue(args.contains("--write-subs"))
         assertFalse(args.contains("--write-auto-subs"))
+    }
+
+    @Test
+    fun perTaskAudioChapterAndTitleOptionsOverrideGlobalDefaults() {
+        val item = DownloadItem(
+            id = "per-task-video-options",
+            url = "https://example.com/video",
+            title = "Original title",
+            kind = MediaKind.VIDEO,
+            formatId = "137",
+            includeAudioOverride = false,
+            splitByChapterOverride = true,
+            customVideoTitleOverride = "Kirin title",
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(
+                mergeAudioStreams = true,
+                splitByChapter = false,
+                customVideoTitle = "Global title",
+            ),
+            outputDirectory = "C:/Downloads",
+            ffmpegExecutable = "ffmpeg.exe",
+        )
+        assertTrue(args.contains("--split-chapters"))
+        assertFalse(args.contains("--audio-multistreams"))
+        assertTrue(args[args.indexOf("--output") + 1].contains("%(section_number)"))
+        val replaceIndex = args.indexOf("--replace-in-metadata")
+        assertTrue(replaceIndex >= 0)
+        assertEquals("Kirin title", args[replaceIndex + 3])
     }
 
     @Test

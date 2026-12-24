@@ -79,6 +79,9 @@ class DownloadManager(
         subtitleLanguagesOverride: String? = null,
         manualSubtitlesOverride: Boolean? = null,
         automaticSubtitlesOverride: Boolean? = null,
+        includeAudioOverride: Boolean? = null,
+        splitByChapterOverride: Boolean? = null,
+        customVideoTitleOverride: String? = null,
     ): String {
         require((sectionStartSeconds == null) == (sectionEndSeconds == null)) {
             "Both clip start and end times must be provided."
@@ -107,6 +110,21 @@ class DownloadManager(
                 "Subtitle language selection contains unsupported control characters."
             }
         }
+        customVideoTitleOverride?.let { title ->
+            require(title.length <= 180 && title.none { it.isISOControl() }) {
+                "Custom output title must be 180 characters or fewer and contain no control characters."
+            }
+        }
+        if (kind != MediaKind.VIDEO) {
+            require(includeAudioOverride == null) { "Include Audio is only available for video downloads." }
+            require(splitByChapterOverride != true) { "Chapter splitting is only available for video downloads." }
+            require(customVideoTitleOverride.isNullOrBlank()) { "Custom video titles are only available for video downloads." }
+        }
+        if (includeAudioOverride == false) {
+            require(formatId?.contains('+') != true) {
+                "A video-only download cannot use a multi-stream format selector."
+            }
+        }
         val settings = store.loadSettings()
         val selectedProfile = profilePresetOverride?.takeIf {
             it.kind == kind && it.id == profileId
@@ -127,6 +145,9 @@ class DownloadManager(
             subtitleLanguagesOverride = subtitleLanguagesOverride,
             manualSubtitlesOverride = manualSubtitlesOverride,
             automaticSubtitlesOverride = automaticSubtitlesOverride,
+            includeAudioOverride = includeAudioOverride,
+            splitByChapterOverride = splitByChapterOverride,
+            customVideoTitleOverride = customVideoTitleOverride,
             profileId = selectedProfile.id,
             profilePreset = selectedProfile,
         )
@@ -233,6 +254,9 @@ class DownloadManager(
             subtitleLanguagesOverride = old.subtitleLanguagesOverride,
             manualSubtitlesOverride = old.manualSubtitlesOverride,
             automaticSubtitlesOverride = old.automaticSubtitlesOverride,
+            includeAudioOverride = old.includeAudioOverride,
+            splitByChapterOverride = old.splitByChapterOverride,
+            customVideoTitleOverride = old.customVideoTitleOverride,
         )
     }
 

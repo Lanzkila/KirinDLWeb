@@ -288,6 +288,9 @@ class DownloadManagerTest {
                 subtitleLanguagesOverride = "ja,fr",
                 manualSubtitlesOverride = true,
                 automaticSubtitlesOverride = false,
+                includeAudioOverride = false,
+                splitByChapterOverride = true,
+                customVideoTitleOverride = "Kirin title",
             )
             val failed = withTimeout(5000) {
                 manager.items.first { items ->
@@ -299,6 +302,9 @@ class DownloadManagerTest {
             assertEquals("ja,fr", failed.subtitleLanguagesOverride)
             assertEquals(true, failed.manualSubtitlesOverride)
             assertEquals(false, failed.automaticSubtitlesOverride)
+            assertEquals(false, failed.includeAudioOverride)
+            assertEquals(true, failed.splitByChapterOverride)
+            assertEquals("Kirin title", failed.customVideoTitleOverride)
 
             val replacementPreset = DownloadProfiles.resolve(DownloadProfiles.AUDIO_DATA_SAVER, MediaKind.AUDIO)
             val replacementProfiles = DownloadProfiles.saveToCustomSlot(
@@ -320,6 +326,9 @@ class DownloadManagerTest {
             assertEquals("ja,fr", completed.subtitleLanguagesOverride)
             assertEquals(true, completed.manualSubtitlesOverride)
             assertEquals(false, completed.automaticSubtitlesOverride)
+            assertEquals(false, completed.includeAudioOverride)
+            assertEquals(true, completed.splitByChapterOverride)
+            assertEquals("Kirin title", completed.customVideoTitleOverride)
         } finally {
             manager.close()
             directory.toFile().deleteRecursively()

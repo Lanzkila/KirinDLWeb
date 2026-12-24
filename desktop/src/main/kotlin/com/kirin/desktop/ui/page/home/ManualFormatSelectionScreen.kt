@@ -66,6 +66,9 @@ data class ManualFormatSelection(
     val subtitleLanguagesOverride: String?,
     val manualSubtitlesOverride: Boolean?,
     val automaticSubtitlesOverride: Boolean?,
+    val includeAudioOverride: Boolean?,
+    val splitByChapterOverride: Boolean?,
+    val customVideoTitleOverride: String,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,6 +98,9 @@ fun ManualFormatSelectionScreen(
     var showAllCombined by remember(info.id) { mutableStateOf(false) }
     var showAllVideoOnly by remember(info.id) { mutableStateOf(false) }
     var showAllAudio by remember(info.id) { mutableStateOf(false) }
+    var includeAudio by remember(info.id, kind) { mutableStateOf(true) }
+    var splitByChapter by remember(info.id) { mutableStateOf(false) }
+    var customTitle by remember(info.id) { mutableStateOf("") }
 
     var selectedCombinedId by remember(info.id, kind) {
         mutableStateOf(if (kind == MediaKind.VIDEO) combinedFormats.firstOrNull()?.formatId else null)
@@ -147,7 +153,7 @@ fun ManualFormatSelectionScreen(
         MediaKind.VIDEO -> selectedCombined != null || selectedVideoOnly != null
         MediaKind.AUDIO -> selectedAudioTracks.isNotEmpty()
     }
-    val needsStreamMerge = kind == MediaKind.VIDEO && selectedVideoOnly != null
+    val needsStreamMerge = kind == MediaKind.VIDEO && includeAudio && selectedVideoOnly != null
     val canQueue = hasFormatSelection &&
         (!needsStreamMerge || ffmpegAvailable) &&
         (!clipEnabled || (clipValid && ffmpegAvailable))
@@ -155,11 +161,13 @@ fun ManualFormatSelectionScreen(
     val selector = when (kind) {
         MediaKind.AUDIO -> selectedAudioTracks.firstOrNull()
         MediaKind.VIDEO -> when {
-            selectedCombined != null -> selectedCombined.formatId
+            includeAudio && selectedCombined != null -> selectedCombined.formatId
             selectedVideoOnly != null -> buildString {
                 append(selectedVideoOnly.formatId)
-                if (selectedAudioTracks.isNotEmpty()) selectedAudioTracks.forEach { append("+").append(it) }
-                else append("+bestaudio/best")
+                if (includeAudio) {
+                    if (selectedAudioTracks.isNotEmpty()) selectedAudioTracks.forEach { append("+").append(it) }
+                    else append("+bestaudio/best")
+                }
             }
             else -> null
         }
@@ -220,9 +228,40 @@ fun ManualFormatSelectionScreen(
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (kind == MediaKind.VIDEO) FilterChip(selected = mp4Only, onClick = { mp4Only = !mp4Only }, label = { Text("MP4 only") })
-            Text("Available: ${allFormats.size} formats", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (kind == MediaKind.VIDEO) {
+                FilterChip(
+                    selected = mp4Only,
+                    onClick = { mp4Only = !mp4Only },
+                    label = { Text("MP4 only") },
+                )
+                FilterChip(
+                    selected = includeAudio,
+                    onClick = {
+                        includeAudio = !includeAudio
+                        if (!includeAudio) {
+                            selectedCombinedId = null
+                            selectedAudioIds = emptySet()
+                            if (selectedVideoOnlyId == null) {
+                                selectedVideoOnlyId = filteredVideoOnly.firstOrNull()?.formatId
+                            }
+                        } else if (selectedCombinedId == null && selectedVideoOnlyId == null) {
+                            selectedCombinedId = filteredCombined.firstOrNull()?.formatId
+                        }
+                    },
+                    label = { Text(if (includeAudio) "Include Audio" else "Video only") },
+                )
+            }
+            Text(
+                "Available: ${allFormats.size} formats",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         LazyVerticalGrid(
@@ -232,7 +271,7 @@ fun ManualFormatSelectionScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 12.dp),
         ) {
-            if (kind == MediaKind.VIDEO && filteredCombined.isNotEmpty()) {
+            if (kind == MediaKind.VIDEO && includeAudio && filteredCombined.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     FormatGroupHeader("Video with audio", filteredCombined.size, MaterialTheme.colorScheme.primary)
                 }
@@ -268,7 +307,7 @@ fun ManualFormatSelectionScreen(
                 if (!showAllAudio && audioExtractFormats.size > 24) item(span = { GridItemSpan(maxLineSpan) }) {
                     TextButton(onClick = { showAllAudio = true }) { Text("Show all ${audioExtractFormats.size} audio formats") }
                 }
-            } else if (filteredAudioOnly.isNotEmpty()) {
+            } else if (includeAudio && filteredAudioOnly.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     FormatGroupHeader("Audio stream", filteredAudioOnly.size, MaterialTheme.colorScheme.secondary)
                 }
@@ -324,7 +363,11 @@ fun ManualFormatSelectionScreen(
                 }
             }
 
-            if (kind == MediaKind.VIDEO && filteredCombined.isEmpty() && filteredVideoOnly.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            if (
+                kind == MediaKind.VIDEO &&
+                    filteredVideoOnly.isEmpty() &&
+                    (!includeAudio || filteredCombined.isEmpty())
+            ) item(span = { GridItemSpan(maxLineSpan) }) {
                 FormatEmptyState("No usable video formats were returned for this URL.")
             }
             if (kind == MediaKind.AUDIO && audioExtractFormats.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -394,6 +437,40 @@ fun ManualFormatSelectionScreen(
                 }
             }
 
+            if (kind == MediaKind.VIDEO && info.chapters.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "${info.chapters.size} chapter(s) available",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FilterChip(
+                            selected = splitByChapter,
+                            onClick = { splitByChapter = !splitByChapter },
+                            label = { Text("Split by chapter") },
+                        )
+                    }
+                }
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                OutlinedTextField(
+                    value = customTitle,
+                    onValueChange = { value ->
+                        customTitle = value.filterNot { it.isISOControl() }.take(180)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Output title (optional)") },
+                    supportingText = { Text("Leave empty to keep the original media title.") },
+                )
+            }
+
             if (kind == MediaKind.VIDEO && duration >= 1f) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Card(
@@ -461,6 +538,9 @@ fun ManualFormatSelectionScreen(
                             subtitleLanguagesOverride = if (selectionOverrideEnabled && selectedLanguages.isNotEmpty()) selectedLanguages.joinToString(",") else null,
                             manualSubtitlesOverride = if (selectionOverrideEnabled) selectedManualLanguages.isNotEmpty() else null,
                             automaticSubtitlesOverride = if (selectionOverrideEnabled) selectedAutomaticLanguages.isNotEmpty() else null,
+                            includeAudioOverride = if (kind == MediaKind.VIDEO) includeAudio else null,
+                            splitByChapterOverride = if (kind == MediaKind.VIDEO && info.chapters.isNotEmpty()) splitByChapter else null,
+                            customVideoTitleOverride = customTitle.trim(),
                         ),
                     )
                 },
