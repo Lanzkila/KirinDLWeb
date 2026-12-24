@@ -141,6 +141,7 @@ data class DesktopSettings(
     val selectedDownloadProfileId: String = DownloadProfiles.VIDEO_BEST,
     val selectedMediaKind: MediaKind = MediaKind.VIDEO,
     val customDownloadProfiles: Map<String, DownloadProfilePreset> = emptyMap(),
+    val siteDownloadProfiles: Map<String, String> = emptyMap(),
     val downloadSubtitles: Boolean = false,
     val manualSubtitles: Boolean = true,
     val automaticSubtitles: Boolean = false,

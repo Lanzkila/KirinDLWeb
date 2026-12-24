@@ -236,7 +236,7 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                                 AppDestination.KIRIN_SEARCH -> KirinSearchScreen(
                                     downloads = controller.downloads,
                                     onOpenInHome = { url ->
-                                        controller.urlInput = url
+                                        controller.updateUrlInput(url)
                                         selectedDestination = AppDestination.DASHBOARD
                                     },
                                 )

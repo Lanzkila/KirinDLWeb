@@ -79,6 +79,7 @@ class DesktopStoreTest {
                 selectedDownloadProfileId = DownloadProfiles.CUSTOM_2,
                 selectedMediaKind = MediaKind.AUDIO,
                 customDownloadProfiles = customProfiles,
+                siteDownloadProfiles = mapOf("youtube" to DownloadProfiles.CUSTOM_2),
             )
             val queued = DownloadItem(
                 id = "profile-snapshot",

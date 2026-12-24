@@ -12,6 +12,8 @@ import com.kirin.desktop.download.DownloadManager
 import com.kirin.desktop.engine.DownloadProgress
 import com.kirin.desktop.engine.EngineStatus
 import com.kirin.desktop.engine.YtDlpEngine
+import com.kirin.desktop.util.DesktopSiteProfile
+import com.kirin.desktop.util.SiteProfileMemory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +32,10 @@ class DesktopAppController {
     var settings by mutableStateOf(store.loadSettings())
         private set
     var urlInput by mutableStateOf("")
+    var activeSite by mutableStateOf<DesktopSiteProfile?>(null)
+        private set
+    val rememberedSiteProfileId: String?
+        get() = activeSite?.let { settings.siteDownloadProfiles[it.key] }
     var selectedKind by mutableStateOf(settings.selectedMediaKind)
     var isMediaKindSelected by mutableStateOf(settings.rememberPreviousMediaKind)
         private set
@@ -55,12 +61,62 @@ class DesktopAppController {
         refreshEngineStatus()
     }
 
+    fun updateUrlInput(value: String) {
+        urlInput = value
+        val resolvedUrl = SiteProfileMemory.firstHttpUrl(value) ?: value.trim()
+        val nextSite = SiteProfileMemory.detect(resolvedUrl)
+        val previousKey = activeSite?.key
+        activeSite = nextSite
+
+        if (nextSite != null && nextSite.key != previousKey) {
+            val rememberedId = settings.siteDownloadProfiles[nextSite.key] ?: return
+            val rememberedProfile = sequenceOf(MediaKind.VIDEO, MediaKind.AUDIO)
+                .flatMap { kind ->
+                    DownloadProfiles.forKind(kind, settings.customDownloadProfiles).asSequence()
+                }
+                .firstOrNull { it.id == rememberedId }
+            if (rememberedProfile != null) {
+                selectQuickProfile(rememberedProfile.kind, rememberedProfile.id, showMessage = false)
+            }
+        }
+    }
+
+    fun rememberCurrentSiteProfile() {
+        val site = activeSite ?: return
+        val updated = settings.copy(
+            siteDownloadProfiles = settings.siteDownloadProfiles + (
+                site.key to settings.selectedDownloadProfileId
+            ),
+        )
+        persistSiteProfiles(updated, "${settings.selectedDownloadProfileId} remembered for ${site.label}.")
+    }
+
+    fun clearCurrentSiteProfile() {
+        val site = activeSite ?: return
+        val updated = settings.copy(
+            siteDownloadProfiles = settings.siteDownloadProfiles - site.key,
+        )
+        persistSiteProfiles(updated, "The saved profile for ${site.label} was cleared.")
+    }
+
+    private fun persistSiteProfiles(updated: DesktopSettings, successMessage: String) {
+        runCatching { store.saveSettings(updated) }
+            .onSuccess {
+                settings = updated
+                actionMessage = successMessage
+                errorMessage = null
+            }
+            .onFailure { error ->
+                errorMessage = "Could not save site profile: " + (error.message ?: "unknown error")
+            }
+    }
+
     fun inspectUrl() {
         if (!isMediaKindSelected) {
             errorMessage = "Choose Video or Audio before inspecting this URL."
             return
         }
-        val value = urlInput.trim()
+        val value = SiteProfileMemory.firstHttpUrl(urlInput) ?: urlInput.trim()
         if (value.isBlank()) {
             errorMessage = "Enter a media URL first."
             return
@@ -76,7 +132,7 @@ class DesktopAppController {
         scope.launch {
             try {
                 previewInfo = engine.inspect(value)
-                urlInput = previewInfo?.originalUrl ?: value
+                updateUrlInput(previewInfo?.originalUrl ?: value)
             } catch (error: Exception) {
                 errorMessage = error.message ?: "Unable to inspect this URL."
             } finally {
@@ -169,12 +225,24 @@ class DesktopAppController {
     }
 
     fun selectDownloadProfile(profileId: String) {
-        val profile = DownloadProfiles.resolve(profileId, selectedKind, settings.customDownloadProfiles)
-        val updated = settings.copy(selectedDownloadProfileId = profile.id)
+        selectQuickProfile(selectedKind, profileId)
+    }
+
+    fun selectQuickProfile(kind: MediaKind, profileId: String, showMessage: Boolean = true) {
+        val profile = DownloadProfiles.resolve(profileId, kind, settings.customDownloadProfiles)
+        val updated = settings.copy(
+            selectedMediaKind = kind,
+            selectedDownloadProfileId = profile.id,
+        )
         runCatching { store.saveSettings(updated) }
             .onSuccess {
                 settings = updated
-                actionMessage = profile.name + " profile selected."
+                selectedKind = kind
+                isMediaKindSelected = true
+                selectedFormatId = null
+                if (showMessage) {
+                    actionMessage = profile.name + " profile selected."
+                }
                 errorMessage = null
             }
             .onFailure { error ->

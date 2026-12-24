@@ -18,7 +18,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -28,11 +31,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,6 +53,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.data.DownloadItem
@@ -55,6 +63,7 @@ import com.kirin.desktop.data.MediaFormat
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
 import com.kirin.desktop.data.DownloadProfiles
+import com.kirin.desktop.util.SiteProfileMemory
 import com.kirin.desktop.ui.DesktopAppController
 import com.kirin.desktop.ui.navigation.AppDestination
 
@@ -70,24 +79,29 @@ fun DashboardScreen(
     downloads: List<DownloadItem>,
     onNavigate: (AppDestination) -> Unit = {},
 ) {
-    var profileExpanded by remember(controller.selectedKind) { mutableStateOf(false) }
-    var customSaveExpanded by remember { mutableStateOf(false) }
+    var profileExpanded by remember { mutableStateOf(false) }
+    val clipboardManager = LocalClipboardManager.current
 
     val activeCount = downloads.count { it.status == DownloadStatus.DOWNLOADING }
     val queuedCount = downloads.count { it.status == DownloadStatus.QUEUED }
+    val pausedCount = downloads.count { it.status == DownloadStatus.PAUSED }
     val completedCount = downloads.count { it.status == DownloadStatus.COMPLETED }
-    val failedCount = downloads.count {
-        it.status == DownloadStatus.FAILED || it.status == DownloadStatus.CANCELED
-    }
     val activeProfile = DownloadProfiles.resolve(
         controller.settings.selectedDownloadProfileId,
         controller.selectedKind,
         controller.settings.customDownloadProfiles,
     )
+    val rememberedProfile = controller.rememberedSiteProfileId?.let { profileId ->
+        sequenceOf(MediaKind.VIDEO, MediaKind.AUDIO)
+            .flatMap { kind ->
+                DownloadProfiles.forKind(kind, controller.settings.customDownloadProfiles).asSequence()
+            }
+            .firstOrNull { it.id == profileId }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
@@ -115,286 +129,296 @@ fun DashboardScreen(
             HomeQuickTool("Gallery-DL", Icons.Outlined.PhotoLibrary, AppDestination.GALLERY_DL),
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             quickTools.forEach { tool ->
                 QuickToolButton(
                     tool = tool,
                     onClick = { onNavigate(tool.destination) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.size(44.dp),
                 )
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(modifier = Modifier.weight(1f)) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .clickable { profileExpanded = true },
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+        Box {
+            Surface(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .clickable { profileExpanded = true },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = "Quick profile",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = activeProfile.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = activeProfile.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                         Text(
-                            text = "Change",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                            "Quick profile",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            activeProfile.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            activeProfile.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
                         )
                     }
-                }
-                DropdownMenu(
-                    expanded = profileExpanded,
-                    onDismissRequest = { profileExpanded = false },
-                ) {
-                    DownloadProfiles.forKind(
-                        controller.selectedKind,
-                        controller.settings.customDownloadProfiles,
-                    ).forEach { profile ->
-                        DropdownMenuItem(
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(profile.name, fontWeight = FontWeight.SemiBold)
-                                    Text(
-                                        profile.description,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            },
-                            onClick = {
-                                controller.selectDownloadProfile(profile.id)
-                                profileExpanded = false
-                            },
-                        )
-                    }
+                    Text(
+                        "Change",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
-
-            Box {
-                OutlinedButton(onClick = { customSaveExpanded = true }) {
-                    Text("Save profile")
+            DropdownMenu(
+                expanded = profileExpanded,
+                onDismissRequest = { profileExpanded = false },
+            ) {
+                Text(
+                    "Video",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                DownloadProfiles.forKind(
+                    MediaKind.VIDEO,
+                    controller.settings.customDownloadProfiles,
+                ).forEach { profile ->
+                    DropdownMenuItem(
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(profile.name, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    profile.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        },
+                        onClick = {
+                            controller.selectQuickProfile(MediaKind.VIDEO, profile.id)
+                            profileExpanded = false
+                        },
+                    )
                 }
-                DropdownMenu(
-                    expanded = customSaveExpanded,
-                    onDismissRequest = { customSaveExpanded = false },
-                ) {
-                    DownloadProfiles.customSlotIds.forEach { slotId ->
-                        DropdownMenuItem(
-                            text = { Text(DownloadProfiles.customSlotLabel(slotId)) },
-                            onClick = {
-                                controller.saveCurrentProfileToCustom(slotId)
-                                customSaveExpanded = false
-                            },
-                        )
-                    }
+                Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    "Audio",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                DownloadProfiles.forKind(
+                    MediaKind.AUDIO,
+                    controller.settings.customDownloadProfiles,
+                ).forEach { profile ->
+                    DropdownMenuItem(
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(profile.name, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    profile.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        },
+                        onClick = {
+                            controller.selectQuickProfile(MediaKind.AUDIO, profile.id)
+                            profileExpanded = false
+                        },
+                    )
+                }
+                Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    "Save current profile",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                DownloadProfiles.customSlotIds.forEach { slotId ->
+                    DropdownMenuItem(
+                        text = { Text(DownloadProfiles.customSlotLabel(slotId)) },
+                        onClick = {
+                            controller.saveCurrentProfileToCustom(slotId)
+                            profileExpanded = false
+                        },
+                    )
                 }
             }
         }
 
         SectionDivider("Media / yt-dlp")
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(
-                    text = "Start a download",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = "Paste a media URL. KirinDL will inspect its available formats before adding it to the queue.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedTextField(
-                        value = controller.urlInput,
-                        onValueChange = { controller.urlInput = it },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        label = { Text("Media URL") },
-                        placeholder = { Text("https://...") },
-                        shape = RoundedCornerShape(16.dp),
-                    )
-                    Button(
-                        onClick = controller::inspectUrl,
-                        enabled = !controller.isInspecting && controller.urlInput.isNotBlank() && controller.isMediaKindSelected,
-                        modifier = Modifier.height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Text(if (controller.isInspecting) "Checking..." else "Inspect")
-                    }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Button(
-                        onClick = { controller.changeSelectedKind(MediaKind.VIDEO) },
-                        colors = kindButtonColors(controller.isMediaKindSelected && controller.selectedKind == MediaKind.VIDEO),
-                        shape = RoundedCornerShape(14.dp),
-                    ) { Text("Video") }
-                    Button(
-                        onClick = { controller.changeSelectedKind(MediaKind.AUDIO) },
-                        colors = kindButtonColors(controller.isMediaKindSelected && controller.selectedKind == MediaKind.AUDIO),
-                        shape = RoundedCornerShape(14.dp),
-                    ) { Text("Audio") }
-                    Text(
-                        text = if (controller.isMediaKindSelected) activeProfile.name else "Choose a download type",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                controller.errorMessage?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
-                }
-                controller.actionMessage?.let {
-                    Text(it, color = MaterialTheme.colorScheme.primary)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    EngineStatus(
-                        label = "yt-dlp",
-                        available = controller.ytDlpStatus.available,
-                        detail = controller.ytDlpStatus.version
-                            ?: controller.ytDlpStatus.executable.orEmpty(),
-                    )
-                    EngineStatus(
-                        label = "FFmpeg",
-                        available = controller.ffmpegStatus.available,
-                        detail = controller.ffmpegStatus.executable.orEmpty(),
-                    )
-                }
-
-                if (!controller.ytDlpStatus.available) {
-                    Text(
-                        text = "yt-dlp is not ready. Open Settings to configure yt-dlp.exe before inspecting URLs.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-
-                controller.previewInfo?.let { info ->
-                    MediaPreview(
-                        info = info,
-                        kind = controller.selectedKind,
-                        formats = availableFormats(
-                            info,
-                            controller.selectedKind,
-                            controller.ffmpegStatus.available,
-                        ),
-                        selectedFormatId = controller.selectedFormatId,
-                        onFormatSelected = { controller.selectedFormatId = it },
-                        onDownload = controller::enqueueDownload,
-                        ffmpegAvailable = controller.ffmpegStatus.available,
-                    )
-                }
-            }
+        if (controller.activeSite != null) {
+            SiteProfileMemoryRow(
+                siteLabel = controller.activeSite!!.label,
+                selectedProfileName = activeProfile.name,
+                rememberedProfileName = rememberedProfile?.name,
+                isRememberedProfileActive = controller.rememberedSiteProfileId == activeProfile.id,
+                onRemember = controller::rememberCurrentSiteProfile,
+                onClear = controller::clearCurrentSiteProfile,
+            )
         }
 
-        SectionDivider("Download Center")
+        OutlinedTextField(
+            value = controller.urlInput,
+            onValueChange = controller::updateUrlInput,
+            modifier = Modifier.fillMaxWidth().height(64.dp),
+            singleLine = true,
+            placeholder = {
+                Text(
+                    "Enter a media URL",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            shape = RoundedCornerShape(32.dp),
+            trailingIcon = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (controller.urlInput.isBlank()) {
+                        IconButton(
+                            onClick = {
+                                val raw = clipboardManager.getText()?.text.orEmpty()
+                                val resolved = SiteProfileMemory.firstHttpUrl(raw)
+                                controller.updateUrlInput(resolved ?: raw.trim())
+                            },
+                        ) {
+                            Icon(
+                                Icons.Outlined.ContentPaste,
+                                contentDescription = "Paste URL",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = { controller.updateUrlInput("") }) {
+                            Icon(
+                                Icons.Outlined.Clear,
+                                contentDescription = "Clear URL",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    FilledIconButton(
+                        onClick = controller::inspectUrl,
+                        enabled = !controller.isInspecting && controller.urlInput.isNotBlank(),
+                        modifier = Modifier.size(48.dp).padding(end = 4.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    ) {
+                        if (controller.isInspecting) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            Icon(Icons.Outlined.FileDownload, contentDescription = "Inspect media")
+                        }
+                    }
+                }
+            },
+        )
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            ),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ActivityMetric("Active", activeCount, Modifier.weight(1f))
-                ActivityMetric("Queue", queuedCount, Modifier.weight(1f))
-                ActivityMetric("Completed", completedCount, Modifier.weight(1f))
-                ActivityMetric("Failed", failedCount, Modifier.weight(1f))
-            }
+        controller.errorMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
+        controller.actionMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.primary)
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Recent activity", style = MaterialTheme.typography.titleLarge)
-            OutlinedButton(onClick = { onNavigate(AppDestination.DOWNLOADS) }) {
-                Text("View all")
+            EngineStatus(
+                label = "yt-dlp",
+                available = controller.ytDlpStatus.available,
+                detail = controller.ytDlpStatus.version
+                    ?: controller.ytDlpStatus.executable.orEmpty(),
+            )
+            EngineStatus(
+                label = "FFmpeg",
+                available = controller.ffmpegStatus.available,
+                detail = controller.ffmpegStatus.executable.orEmpty(),
+            )
+        }
+
+        if (!controller.ytDlpStatus.available) {
+            Text(
+                text = "yt-dlp is not ready. Open Settings to configure yt-dlp.exe before inspecting URLs.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+
+        controller.previewInfo?.let { info ->
+            MediaPreview(
+                info = info,
+                kind = controller.selectedKind,
+                formats = availableFormats(
+                    info,
+                    controller.selectedKind,
+                    controller.ffmpegStatus.available,
+                ),
+                selectedFormatId = controller.selectedFormatId,
+                onFormatSelected = { controller.selectedFormatId = it },
+                onDownload = controller::enqueueDownload,
+                ffmpegAvailable = controller.ffmpegStatus.available,
+            )
+        }
+
+        SectionDivider("Download Center")
+
+        Surface(
+            modifier = Modifier.fillMaxWidth().clickable {
+                onNavigate(AppDestination.DOWNLOADS)
+            },
+            shape = RoundedCornerShape(16.dp),
+            tonalElevation = 1.dp,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ActivityMetric("Active", activeCount, Modifier.weight(1f))
+                ActivityMetric("Queue", queuedCount, Modifier.weight(1f))
+                ActivityMetric("Paused", pausedCount, Modifier.weight(1f))
+                ActivityMetric("Done", completedCount, Modifier.weight(1f))
             }
         }
 
-        val recent = downloads.take(4)
-        if (recent.isEmpty()) {
-            EmptyState("No downloads yet. Paste a media URL above to begin.")
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                recent.forEach { item ->
-                    DownloadItemCard(
-                        item = item,
-                        onCancel = {},
-                        onRetry = {},
-                        onRemove = {},
-                        onOpen = {},
-                        showActions = false,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -419,22 +443,75 @@ private fun QuickToolButton(
         else -> MaterialTheme.colorScheme.onSecondaryContainer
     }
     Surface(
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
         color = container,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 13.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+        Box(
+            modifier = Modifier.size(44.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(tool.icon, contentDescription = null, tint = content, modifier = Modifier.size(23.dp))
-            Text(
-                text = tool.title,
-                style = MaterialTheme.typography.labelMedium,
-                color = content,
-                maxLines = 1,
+            Icon(
+                tool.icon,
+                contentDescription = tool.title,
+                tint = content,
+                modifier = Modifier.size(22.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun SiteProfileMemoryRow(
+    siteLabel: String,
+    selectedProfileName: String,
+    rememberedProfileName: String?,
+    isRememberedProfileActive: Boolean,
+    onRemember: () -> Unit,
+    onClear: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    siteLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    rememberedProfileName?.let { "Remembered • $it" } ?: "No site profile saved",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                if (!isRememberedProfileActive) {
+                    androidx.compose.material3.TextButton(onClick = onRemember) {
+                        Text("Remember")
+                    }
+                } else {
+                    Text(
+                        "Active",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+                if (rememberedProfileName != null) {
+                    androidx.compose.material3.TextButton(onClick = onClear) {
+                        Text("Clear")
+                    }
+                }
+            }
         }
     }
 }
