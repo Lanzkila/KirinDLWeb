@@ -51,6 +51,7 @@ import com.kirin.desktop.data.DesktopSettings
 import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
+import com.kirin.desktop.cookies.CookieProfilesStore
 import com.kirin.desktop.ui.DesktopAppController
 
 private enum class DownloadSelectionMode {
@@ -80,6 +81,9 @@ fun DownloadConfigurationDialog(
     }
     var profileMenuExpanded by remember { mutableStateOf(false) }
     var advancedExpanded by remember { mutableStateOf(false) }
+    val activeCookieProfileName = remember {
+        runCatching { CookieProfilesStore().getActiveProfile()?.name }.getOrNull()
+    }
 
     val profiles = DownloadProfiles.forKind(selectedKind, options.customDownloadProfiles)
     val activeProfile = DownloadProfiles.resolve(
@@ -275,6 +279,7 @@ fun DownloadConfigurationDialog(
                 if (advancedExpanded) {
                     DownloadAdditionalSettings(
                         settings = options,
+                        activeCookieProfileName = activeCookieProfileName,
                         onSettingsChanged = { options = it },
                     )
                 }
@@ -500,9 +505,41 @@ private fun CompositionSlotColor(
 @Composable
 private fun DownloadAdditionalSettings(
     settings: DesktopSettings,
+    activeCookieProfileName: String?,
     onSettingsChanged: (DesktopSettings) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            FilterChip(
+                selected = settings.useCookieProfiles,
+                onClick = {
+                    onSettingsChanged(settings.copy(useCookieProfiles = !settings.useCookieProfiles))
+                },
+                label = { Text("Use cookies") },
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    activeCookieProfileName?.let { "Active: $it" } ?: "No active cookie profile",
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Text(
+                    if (activeCookieProfileName == null) {
+                        "Import and activate a profile under Settings > Network > Cookie Profiles."
+                    } else {
+                        "The active profile will be supplied to yt-dlp when enabled."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = settings.downloadSubtitles,
