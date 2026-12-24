@@ -1,6 +1,7 @@
 package com.kirin.desktop.download
 
 import com.kirin.desktop.data.DesktopStore
+import com.kirin.desktop.data.DownloadItem
 import com.kirin.desktop.data.DesktopSettings
 import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.data.DownloadStatus
@@ -65,6 +66,34 @@ class DownloadManagerTest {
         }
     }
 
+
+    @Test
+    fun clearCompletedRemovesOnlyCompletedRecordsAndKeepsActiveAndFailedTasks() {
+        val directory = Files.createTempDirectory("kirindl-clear-completed")
+        val store = DesktopStore(directory)
+        val records = listOf(
+            DownloadItem("queued", "https://example.com/q", "Queued", kind = MediaKind.VIDEO, status = DownloadStatus.QUEUED),
+            DownloadItem("downloading", "https://example.com/d", "Downloading", kind = MediaKind.VIDEO, status = DownloadStatus.DOWNLOADING),
+            DownloadItem("paused", "https://example.com/p", "Paused", kind = MediaKind.VIDEO, status = DownloadStatus.PAUSED),
+            DownloadItem("failed", "https://example.com/f", "Failed", kind = MediaKind.VIDEO, status = DownloadStatus.FAILED),
+            DownloadItem("canceled", "https://example.com/c", "Canceled", kind = MediaKind.VIDEO, status = DownloadStatus.CANCELED),
+            DownloadItem("completed", "https://example.com/done", "Completed", kind = MediaKind.VIDEO, status = DownloadStatus.COMPLETED),
+        )
+        store.saveHistory(records)
+        val manager = DownloadManager(store = store, engine = FakeDesktopEngine())
+
+        try {
+            manager.clearCompleted()
+
+            val remainingIds = manager.items.value.map { it.id }.toSet()
+            assertEquals(setOf("queued", "downloading", "paused", "failed", "canceled"), remainingIds)
+            assertTrue(manager.items.value.none { it.status == DownloadStatus.COMPLETED })
+            assertEquals(remainingIds, DesktopStore(directory).loadHistory().map { it.id }.toSet())
+        } finally {
+            manager.close()
+            directory.toFile().deleteRecursively()
+        }
+    }
 
     @Test
     fun pauseAndResumeKeepsTaskIdentityAndSavedProgress() = runBlocking {

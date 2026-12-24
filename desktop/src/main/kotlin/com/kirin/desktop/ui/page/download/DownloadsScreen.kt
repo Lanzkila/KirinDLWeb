@@ -9,15 +9,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,34 +37,69 @@ import com.kirin.desktop.data.DownloadItem
 import com.kirin.desktop.data.DownloadStatus
 import com.kirin.desktop.ui.DesktopAppController
 
+private enum class DownloadCenterFilter(val label: String) {
+    ALL("All"),
+    ACTIVE("Active"),
+    QUEUE("Queue"),
+    PAUSED("Paused"),
+    FAILED("Failed"),
+    COMPLETED("Completed"),
+}
+
+private enum class DownloadCenterSort(val label: String) {
+    ACTIVE_FIRST("Active first"),
+    NEWEST("Newest"),
+    OLDEST("Oldest"),
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadsScreen(controller: DesktopAppController, records: List<DownloadItem>) {
-    val active = records.filter {
-        it.status == DownloadStatus.QUEUED ||
-            it.status == DownloadStatus.DOWNLOADING ||
-            it.status == DownloadStatus.PAUSED
-    }
-    val downloadingCount = active.count { it.status == DownloadStatus.DOWNLOADING }
-    val queuedCount = active.count { it.status == DownloadStatus.QUEUED }
-    val pausedCount = active.count { it.status == DownloadStatus.PAUSED }
-
     var query by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("All") }
+    var selectedFilter by remember { mutableStateOf(DownloadCenterFilter.ALL) }
+    var selectedSort by remember { mutableStateOf(DownloadCenterSort.ACTIVE_FIRST) }
+    var actionsExpanded by remember { mutableStateOf(false) }
+    var sortExpanded by remember { mutableStateOf(false) }
+    var showClearCompletedDialog by remember { mutableStateOf(false) }
 
-    val visibleItems = active.filter { item ->
-        val matchesQuery = query.isBlank() ||
-            item.title.contains(query, ignoreCase = true) ||
-            item.uploader.orEmpty().contains(query, ignoreCase = true) ||
-            item.outputFile.orEmpty().contains(query, ignoreCase = true) ||
-            item.error.orEmpty().contains(query, ignoreCase = true)
-        val matchesStatus = when (selectedFilter) {
-            "Downloading" -> item.status == DownloadStatus.DOWNLOADING
-            "Queued" -> item.status == DownloadStatus.QUEUED
-            "Paused" -> item.status == DownloadStatus.PAUSED
-            else -> true
-        }
-        matchesQuery && matchesStatus
+    val activeCount = records.count { it.status == DownloadStatus.DOWNLOADING }
+    val queueCount = records.count { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.PAUSED }
+    val failedCount = records.count { it.status == DownloadStatus.FAILED || it.status == DownloadStatus.CANCELED }
+    val completedCount = records.count { it.status == DownloadStatus.COMPLETED }
+
+    val visibleItems = remember(records, query, selectedFilter, selectedSort) {
+        val normalizedQuery = query.trim()
+        records.asSequence()
+            .filter { item ->
+                when (selectedFilter) {
+                    DownloadCenterFilter.ALL -> true
+                    DownloadCenterFilter.ACTIVE -> item.status == DownloadStatus.DOWNLOADING
+                    DownloadCenterFilter.QUEUE -> item.status == DownloadStatus.QUEUED
+                    DownloadCenterFilter.PAUSED -> item.status == DownloadStatus.PAUSED
+                    DownloadCenterFilter.FAILED ->
+                        item.status == DownloadStatus.FAILED || item.status == DownloadStatus.CANCELED
+                    DownloadCenterFilter.COMPLETED -> item.status == DownloadStatus.COMPLETED
+                }
+            }
+            .filter { item ->
+                normalizedQuery.isBlank() ||
+                    item.title.contains(normalizedQuery, ignoreCase = true) ||
+                    item.uploader.orEmpty().contains(normalizedQuery, ignoreCase = true) ||
+                    item.url.contains(normalizedQuery, ignoreCase = true) ||
+                    item.outputFile.orEmpty().contains(normalizedQuery, ignoreCase = true) ||
+                    item.error.orEmpty().contains(normalizedQuery, ignoreCase = true)
+            }
+            .let { filtered ->
+                when (selectedSort) {
+                    DownloadCenterSort.NEWEST -> filtered.sortedByDescending { it.createdAt }
+                    DownloadCenterSort.OLDEST -> filtered.sortedBy { it.createdAt }
+                    DownloadCenterSort.ACTIVE_FIRST -> filtered.sortedWith(
+                        compareBy<DownloadItem> { downloadStatusPriority(it.status) }
+                            .thenByDescending { it.createdAt },
+                    )
+                }
+            }
+            .toList()
     }
 
     Column(
@@ -68,28 +110,60 @@ fun DownloadsScreen(controller: DesktopAppController, records: List<DownloadItem
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
                 Text("Download Center", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Monitor active tasks, queued items and paused downloads.",
+                    "Search and manage every video and audio download task.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
-                "${active.size} active item(s)",
+                "${records.size} task(s)",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
+            IconButton(onClick = { actionsExpanded = true }) {
+                Icon(Icons.Outlined.MoreVert, contentDescription = "Download Center actions")
+            }
+            DropdownMenu(
+                expanded = actionsExpanded,
+                onDismissRequest = { actionsExpanded = false },
+            ) {
+                if (failedCount > 0) {
+                    DropdownMenuItem(
+                        text = { Text("Retry Failed") },
+                        onClick = {
+                            actionsExpanded = false
+                            records.asSequence()
+                                .filter { it.status == DownloadStatus.FAILED || it.status == DownloadStatus.CANCELED }
+                                .forEach { controller.downloads.retry(it.id) }
+                        },
+                    )
+                }
+                if (completedCount > 0) {
+                    DropdownMenuItem(
+                        text = { Text("Clear Completed") },
+                        onClick = {
+                            actionsExpanded = false
+                            showClearCompletedDialog = true
+                        },
+                    )
+                }
+            }
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            DownloadMetricCard("Downloading", downloadingCount, Modifier.weight(1f))
-            DownloadMetricCard("Queued", queuedCount, Modifier.weight(1f))
-            DownloadMetricCard("Paused", pausedCount, Modifier.weight(1f))
+            DownloadMetricCard("Active", activeCount, Modifier.weight(1f))
+            DownloadMetricCard("Queue", queueCount, Modifier.weight(1f))
+            DownloadMetricCard("Failed", failedCount, Modifier.weight(1f))
+            DownloadMetricCard("Done", completedCount, Modifier.weight(1f))
         }
 
         Card(
@@ -109,13 +183,41 @@ fun DownloadsScreen(controller: DesktopAppController, records: List<DownloadItem
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                     placeholder = { Text("Search downloads") },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("All", "Downloading", "Queued", "Paused").forEach { filter ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DownloadCenterFilter.entries.forEach { filter ->
                         FilterChip(
                             selected = selectedFilter == filter,
                             onClick = { selectedFilter = filter },
-                            label = { Text(filter) },
+                            label = { Text(filter.label) },
                         )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    androidx.compose.foundation.layout.Box {
+                        OutlinedButton(onClick = { sortExpanded = true }) {
+                            Text("Sort: ${selectedSort.label}")
+                        }
+                        DropdownMenu(
+                            expanded = sortExpanded,
+                            onDismissRequest = { sortExpanded = false },
+                        ) {
+                            DownloadCenterSort.entries.forEach { sort ->
+                                DropdownMenuItem(
+                                    text = { Text(sort.label) },
+                                    onClick = {
+                                        selectedSort = sort
+                                        sortExpanded = false
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -123,10 +225,10 @@ fun DownloadsScreen(controller: DesktopAppController, records: List<DownloadItem
 
         if (visibleItems.isEmpty()) {
             EmptyState(
-                if (active.isEmpty()) {
-                    "No active or paused downloads. New tasks added from Home will appear here."
+                if (records.isEmpty()) {
+                    "New video and audio downloads will appear here."
                 } else {
-                    "No downloads match the current search or status filter."
+                    "No download activity matches the current search or status filter."
                 },
             )
         } else {
@@ -140,12 +242,45 @@ fun DownloadsScreen(controller: DesktopAppController, records: List<DownloadItem
                         onCancel = { controller.downloads.cancel(item.id) },
                         onPause = { controller.downloads.pause(item.id) },
                         onResume = { controller.downloads.resume(item.id) },
-                        onRetry = {},
-                        onRemove = {},
-                        onOpen = {},
+                        onRetry = { controller.downloads.retry(item.id) },
+                        onRemove = { controller.downloads.remove(item.id) },
+                        onOpen = { openDownloadedFile(item.outputFile) },
                     )
                 }
             }
         }
     }
+
+    if (showClearCompletedDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearCompletedDialog = false },
+            title = { Text("Clear completed downloads?") },
+            text = {
+                Text("This removes completed download records from the list. Downloaded files are kept.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        controller.downloads.clearCompleted()
+                        showClearCompletedDialog = false
+                    },
+                ) {
+                    Text("Clear")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearCompletedDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+}
+
+private fun downloadStatusPriority(status: DownloadStatus): Int = when (status) {
+    DownloadStatus.DOWNLOADING -> 0
+    DownloadStatus.QUEUED -> 1
+    DownloadStatus.PAUSED -> 2
+    DownloadStatus.FAILED, DownloadStatus.CANCELED -> 3
+    DownloadStatus.COMPLETED -> 4
 }

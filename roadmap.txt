@@ -14,9 +14,20 @@
 [TODO] Add final application icon and verify installer metadata.
 
 ## Delivery priority
-[WIP] Complete Video and yt-dlp feature parity first, including format profiles, download options, recovery and local media utilities.
+[WIP] VIDEO-FIRST: the only active feature phase is complete Seal/KirinDL video and audio parity. Port every video-related screen, workflow, option, setting, runtime path and visual state before resuming unrelated additions.
+[TODO] Freeze further Gallery-DL feature, appearance, integration, updater and runtime work. Preserve all existing Gallery-DL code and functionality; do not remove or regress it. Resume after video parity is complete.
 [TODO] Resume the existing Manga Converter port after the video phase; do not remove or restructure its current desktop module.
-[TODO] Resume the existing Gallery-DL port after the video phase; do not remove or restructure its current desktop module.
+
+## Video-first parity checklist
+[WIP] Home URL workflow: input validation, metadata preflight, video/audio mode, download configuration dialog, playlist detection and selection, format choices, clip selection and queue confirmation.
+[WIP] Download Center: media-only status filters (All, Active, Queue, Paused, Failed, Completed), search, active-first/newest/oldest sorting, task actions, retry failed and clear completed without deleting downloaded files.
+[WIP] Download execution: Android-derived format selection, custom format rules, video/audio stream merging, profile snapshots, subtitle and metadata options, progress, pause/resume, cancellation, bounded retry and interrupted-task recovery.
+[WIP] Video library: Video List, audio/video and extractor filters, search, selection, bulk actions, file-size totals, detail drawer, file/link/share actions, import/export and Hidden Content equivalents.
+[WIP] Discovery: Kirin Search YouTube/Bilibili, content filters, sorting, recent-search history, favourites and direct queue integration.
+[WIP] Video tools: Batch URL Import, Video Information/detail/history/export, Comment Download/detail/replies/sorting/export, Thumbnail Download/export, Playlist/Channel extraction/selection/export and Subtitle Downloader.
+[WIP] Local media workflow: Media Converter and video/audio utilities, presets, batch processing, trim, metadata and subtitle handling.
+[WIP] Video settings and runtime: download directory, format/subtitle preferences, cookie profiles, yt-dlp updates, FFmpeg/FFprobe, network controls, custom commands, extractor recovery and advanced yt-dlp arguments.
+[TODO] Do not count Gallery-DL or Manga Converter changes toward video-phase completion.
 
 ## Android-to-Desktop port
 [DONE] Align desktop source folders with KirinDL Android task grouping while retaining the desktop-owned `com.kirin.desktop` namespace.

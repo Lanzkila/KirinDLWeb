@@ -208,6 +208,17 @@ class DownloadManager(
         }
     }
 
+    fun clearCompleted() {
+        synchronized(lock) {
+            val previous = mutableItems.value
+            val next = previous.filterNot { it.status == DownloadStatus.COMPLETED }
+            if (next != previous) {
+                mutableItems.value = next
+                store.saveHistory(next)
+            }
+        }
+    }
+
     fun close() {
         jobs.values.forEach { it.cancel() }
         scope.cancel()
