@@ -68,7 +68,7 @@ data class ManualFormatSelection(
     val automaticSubtitlesOverride: Boolean?,
     val includeAudioOverride: Boolean?,
     val splitByChapterOverride: Boolean?,
-    val customVideoTitleOverride: String,
+    val customVideoTitleOverride: String?,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
