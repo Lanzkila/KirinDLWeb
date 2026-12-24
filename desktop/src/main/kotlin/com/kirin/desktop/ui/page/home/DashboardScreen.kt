@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -55,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kirin.desktop.data.DownloadItem
@@ -65,6 +63,7 @@ import com.kirin.desktop.data.MediaKind
 import com.kirin.desktop.data.MediaMetadata
 import com.kirin.desktop.data.DownloadProfiles
 import com.kirin.desktop.util.SiteProfileMemory
+import com.kirin.desktop.util.PlaylistUrlDetector
 import com.kirin.desktop.ui.DesktopAppController
 import com.kirin.desktop.ui.navigation.AppDestination
 
@@ -79,6 +78,7 @@ fun DashboardScreen(
     controller: DesktopAppController,
     downloads: List<DownloadItem>,
     onNavigate: (AppDestination) -> Unit = {},
+    onOpenPlaylist: (String) -> Unit = {},
 ) {
     var profileExpanded by remember { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
@@ -285,7 +285,6 @@ fun DashboardScreen(
         if (controller.activeSite != null) {
             SiteProfileMemoryRow(
                 siteLabel = controller.activeSite!!.label,
-                selectedProfileName = activeProfile.name,
                 rememberedProfileName = rememberedProfile?.name,
                 isRememberedProfileActive = controller.rememberedSiteProfileId == activeProfile.id,
                 onRemember = controller::rememberCurrentSiteProfile,
@@ -335,7 +334,16 @@ fun DashboardScreen(
                         }
                     }
                     FilledIconButton(
-                        onClick = controller::inspectUrl,
+                        onClick = {
+                            val submittedUrl = SiteProfileMemory.firstHttpUrl(controller.urlInput)
+                                ?: controller.urlInput.trim()
+                            if (PlaylistUrlDetector.isCollectionUrl(submittedUrl)) {
+                                controller.updateUrlInput(submittedUrl)
+                                onOpenPlaylist(submittedUrl)
+                            } else {
+                                controller.inspectUrl()
+                            }
+                        },
                         enabled = !controller.isInspecting && controller.urlInput.isNotBlank(),
                         modifier = Modifier.size(48.dp).padding(end = 4.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
@@ -535,7 +543,6 @@ private fun QuickToolButton(
 @Composable
 private fun SiteProfileMemoryRow(
     siteLabel: String,
-    selectedProfileName: String,
     rememberedProfileName: String?,
     isRememberedProfileActive: Boolean,
     onRemember: () -> Unit,
@@ -665,14 +672,6 @@ private fun EngineStatus(
         }
     }
 }
-
-@Composable
-private fun kindButtonColors(selected: Boolean) = ButtonDefaults.buttonColors(
-    containerColor = if (selected) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.surfaceVariant,
-    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
-    else MaterialTheme.colorScheme.onSurfaceVariant,
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

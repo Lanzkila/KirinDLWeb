@@ -221,6 +221,12 @@ private fun DesktopWorkspace(securityController: DesktopSecurityController) {
                                     controller = controller,
                                     downloads = downloadItems,
                                     onNavigate = { selectedDestination = it },
+                                    onOpenPlaylist = { url ->
+                                        playlistExtractorController.cancel()
+                                        playlistExtractorController.setUrl(url)
+                                        selectedDestination = AppDestination.PLAYLIST_EXTRACTOR
+                                        playlistExtractorController.extract()
+                                    },
                                 )
                                 AppDestination.DOWNLOADS -> DownloadsScreen(controller, downloadItems)
                                 AppDestination.HISTORY -> HistoryScreen(controller, downloadItems)
