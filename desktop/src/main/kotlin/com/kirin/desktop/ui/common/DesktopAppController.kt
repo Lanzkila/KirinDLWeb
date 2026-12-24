@@ -141,6 +141,11 @@ class DesktopAppController {
         }
     }
 
+    fun clearPreview() {
+        previewInfo = null
+        selectedFormatId = null
+    }
+
     fun enqueueDownload(
         sectionStartSeconds: Double? = null,
         sectionEndSeconds: Double? = null,

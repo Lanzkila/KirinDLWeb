@@ -44,6 +44,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +98,15 @@ fun DashboardScreen(
                 DownloadProfiles.forKind(kind, controller.settings.customDownloadProfiles).asSequence()
             }
             .firstOrNull { it.id == profileId }
+    }
+    var showConfigurationDialog by remember { mutableStateOf(false) }
+    var showCustomFormatSelection by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.LaunchedEffect(controller.previewInfo?.id, controller.previewInfo?.originalUrl) {
+        if (controller.previewInfo != null) {
+            showConfigurationDialog = true
+            showCustomFormatSelection = false
+        }
     }
 
     Column(
@@ -381,19 +391,80 @@ fun DashboardScreen(
         }
 
         controller.previewInfo?.let { info ->
-            MediaPreview(
-                info = info,
-                kind = controller.selectedKind,
-                formats = availableFormats(
-                    info,
-                    controller.selectedKind,
-                    controller.ffmpegStatus.available,
-                ),
-                selectedFormatId = controller.selectedFormatId,
-                onFormatSelected = { controller.selectedFormatId = it },
-                onDownload = controller::enqueueDownload,
-                ffmpegAvailable = controller.ffmpegStatus.available,
-            )
+            if (!showCustomFormatSelection) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(info.title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            listOfNotNull(info.uploader, info.extractor, formatDuration(info.durationSeconds))
+                                .joinToString(" · ").ifBlank { info.originalUrl },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { showConfigurationDialog = true }) {
+                                Text("Configure download")
+                            }
+                            OutlinedButton(onClick = controller::clearPreview) {
+                                Text("Clear")
+                            }
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = { showCustomFormatSelection = false; showConfigurationDialog = true }) {
+                        Text("Back to download settings")
+                    }
+                }
+                MediaPreview(
+                    info = info,
+                    kind = controller.selectedKind,
+                    formats = availableFormats(
+                        info,
+                        controller.selectedKind,
+                        controller.ffmpegStatus.available,
+                    ),
+                    selectedFormatId = controller.selectedFormatId,
+                    onFormatSelected = { controller.selectedFormatId = it },
+                    onDownload = { start, end ->
+                        controller.enqueueDownload(start, end)
+                        showCustomFormatSelection = false
+                    },
+                    ffmpegAvailable = controller.ffmpegStatus.available,
+                )
+            }
+        }
+
+        if (showConfigurationDialog) {
+            controller.previewInfo?.let { info ->
+                DownloadConfigurationDialog(
+                    controller = controller,
+                    info = info,
+                    onDismissRequest = { showConfigurationDialog = false },
+                    onPresetDownload = {
+                        controller.enqueueDownload()
+                        showConfigurationDialog = false
+                        showCustomFormatSelection = false
+                    },
+                    onChooseCustomFormat = {
+                        showConfigurationDialog = false
+                        showCustomFormatSelection = true
+                    },
+                )
+            } ?: run { showConfigurationDialog = false }
         }
 
         SectionDivider("Download Center")
