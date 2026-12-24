@@ -1,6 +1,7 @@
 package com.kirin.desktop.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,15 +21,14 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.SettingsSuggest
-import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -496,6 +496,7 @@ private fun CompositionSlotColor(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DownloadAdditionalSettings(
     settings: DesktopSettings,
@@ -535,18 +536,34 @@ private fun DownloadAdditionalSettings(
                 FilterChip(
                     selected = settings.manualSubtitles,
                     onClick = {
-                        if (settings.automaticSubtitles) {
-                            onSettingsChanged(settings.copy(manualSubtitles = !settings.manualSubtitles))
-                        }
+                        val enableManual = !settings.manualSubtitles
+                        onSettingsChanged(
+                            settings.copy(
+                                manualSubtitles = enableManual,
+                                automaticSubtitles = if (!enableManual && !settings.automaticSubtitles) {
+                                    true
+                                } else {
+                                    settings.automaticSubtitles
+                                },
+                            ),
+                        )
                     },
                     label = { Text("Manual subtitles") },
                 )
                 FilterChip(
                     selected = settings.automaticSubtitles,
                     onClick = {
-                        if (settings.manualSubtitles) {
-                            onSettingsChanged(settings.copy(automaticSubtitles = !settings.automaticSubtitles))
-                        }
+                        val enableAutomatic = !settings.automaticSubtitles
+                        onSettingsChanged(
+                            settings.copy(
+                                automaticSubtitles = enableAutomatic,
+                                manualSubtitles = if (!enableAutomatic && !settings.manualSubtitles) {
+                                    true
+                                } else {
+                                    settings.manualSubtitles
+                                },
+                            ),
+                        )
                     },
                     label = { Text("Auto subtitles") },
                 )
