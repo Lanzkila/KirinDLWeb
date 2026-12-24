@@ -20,7 +20,7 @@
 
 ## Video-first parity checklist
 [WIP] Home URL workflow: input validation, metadata preflight, video/audio mode, download configuration dialog, playlist detection and selection, format choices, clip selection and queue confirmation.
-[DONE] Video clipping slice: precise mm:ss range selection in Home preview, validated task snapshot, yt-dlp --download-sections / --force-keyframes-at-cuts, FFmpeg requirement and regression coverage.
+[WIP] Video clipping slice: precise mm:ss range selection in Home preview, validated task snapshot, yt-dlp --download-sections / --force-keyframes-at-cuts, FFmpeg requirement and regression coverage.
 [WIP] Download Center: media-only status filters (All, Active, Queue, Paused, Failed, Completed), search, active-first/newest/oldest sorting, task actions, retry failed and clear completed without deleting downloaded files.
 [WIP] Download execution: Android-derived format selection, custom format rules, video/audio stream merging, profile snapshots, subtitle and metadata options, progress, pause/resume, cancellation, bounded retry and interrupted-task recovery.
 [WIP] Video library: Video List, audio/video and extractor filters, search, selection, bulk actions, file-size totals, detail drawer, file/link/share actions, import/export and Hidden Content equivalents.

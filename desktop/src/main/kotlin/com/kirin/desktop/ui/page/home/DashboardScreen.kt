@@ -29,6 +29,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
@@ -525,6 +526,7 @@ private fun kindButtonColors(selected: Boolean) = ButtonDefaults.buttonColors(
     else MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MediaPreview(
     info: MediaMetadata,
