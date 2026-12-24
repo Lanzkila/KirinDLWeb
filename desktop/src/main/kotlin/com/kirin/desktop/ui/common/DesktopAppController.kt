@@ -85,7 +85,10 @@ class DesktopAppController {
         }
     }
 
-    fun enqueueDownload() {
+    fun enqueueDownload(
+        sectionStartSeconds: Double? = null,
+        sectionEndSeconds: Double? = null,
+    ) {
         if (!isMediaKindSelected) {
             errorMessage = "Choose Video or Audio before adding this download."
             return
@@ -101,11 +104,24 @@ class DesktopAppController {
             else -> selectedFormat.formatId
         }
 
-        downloads.enqueue(info.originalUrl, info, selectedKind, selector, settings.selectedDownloadProfileId)
-        previewInfo = null
-        selectedFormatId = null
-        actionMessage = "Added to the download queue."
-        errorMessage = null
+        runCatching {
+            downloads.enqueue(
+                url = info.originalUrl,
+                info = info,
+                kind = selectedKind,
+                formatId = selector,
+                profileId = settings.selectedDownloadProfileId,
+                sectionStartSeconds = sectionStartSeconds,
+                sectionEndSeconds = sectionEndSeconds,
+            )
+        }.onSuccess {
+            previewInfo = null
+            selectedFormatId = null
+            actionMessage = "Added to the download queue."
+            errorMessage = null
+        }.onFailure { error ->
+            errorMessage = error.message ?: "Unable to add this download."
+        }
     }
 
     fun updateSettings(transform: (DesktopSettings) -> DesktopSettings) {

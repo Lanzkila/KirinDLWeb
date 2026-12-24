@@ -632,6 +632,23 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         ffmpegExecutable: String?,
         aria2Executable: String? = null,
     ): List<String> {
+        require((item.sectionStartSeconds == null) == (item.sectionEndSeconds == null)) {
+            "Both clip start and end times must be provided."
+        }
+        val clipStart = item.sectionStartSeconds
+        val clipEnd = item.sectionEndSeconds
+        if (clipStart != null && clipEnd != null) {
+            require(item.kind == MediaKind.VIDEO) { "Only video downloads can be clipped." }
+            require(
+                clipStart.isFinite() &&
+                    clipEnd.isFinite() &&
+                    clipStart >= 0.0 &&
+                    clipEnd > clipStart,
+            ) {
+                "Clip end time must be greater than a valid clip start time."
+            }
+        }
+        val hasVideoClip = clipStart != null && clipEnd != null
         val profile = item.profilePreset?.takeIf {
             it.id == item.profileId && it.kind == item.kind
         } ?: DownloadProfiles.resolve(
@@ -656,7 +673,8 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             settings.embedMetadataOverride == true ||
             settings.embedThumbnailOverride == true ||
             settings.embedChaptersOverride == true ||
-            (hasSubtitles && subtitleFormat != "original")
+            (hasSubtitles && subtitleFormat != "original") ||
+            hasVideoClip
 
         if (requiresFfmpeg && ffmpegExecutable.isNullOrBlank()) {
             throw IllegalStateException(
@@ -751,6 +769,13 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         }
 
         args += listOf("--format", selector)
+        if (hasVideoClip) {
+            args += listOf(
+                "--download-sections",
+                "*${formatSectionTime(clipStart!!)}-${formatSectionTime(clipEnd!!)}",
+                "--force-keyframes-at-cuts",
+            )
+        }
         if (selectedFormat == null && !profile.formatSort.isNullOrBlank()) {
             args += listOf("-S", profile.formatSort)
         }
@@ -821,6 +846,15 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         args += validateMediaUrl(item.url)
         return YtDlpNetworkArguments.applyDownload(args, settings, aria2Executable)
     }
+    internal fun formatSectionTime(seconds: Double): String {
+        require(seconds.isFinite() && seconds >= 0.0) { "Section time must be a finite non-negative value." }
+        val totalSeconds = seconds.toLong()
+        val hours = totalSeconds / 3600
+        val minutes = (totalSeconds % 3600) / 60
+        val remaining = totalSeconds % 60
+        return String.format(Locale.ROOT, "%02d:%02d:%02d", hours, minutes, remaining)
+    }
+
     private fun checkExecutable(
         configuredPath: String,
         names: List<String>,

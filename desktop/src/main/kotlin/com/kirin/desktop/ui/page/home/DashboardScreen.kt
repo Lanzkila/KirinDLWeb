@@ -28,6 +28,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -530,12 +532,34 @@ private fun MediaPreview(
     formats: List<MediaFormat>,
     selectedFormatId: String?,
     onFormatSelected: (String?) -> Unit,
-    onDownload: () -> Unit,
+    onDownload: (Double?, Double?) -> Unit,
     ffmpegAvailable: Boolean,
 ) {
     var expanded by remember(info.id) { mutableStateOf(false) }
+    var clipEnabled by remember(info.id) { mutableStateOf(false) }
+    val clipDuration = info.durationSeconds
+        ?.takeIf { it.isFinite() && it >= 1.0 }
+        ?.toInt()
+        ?.toFloat()
+        ?: 0f
+    var clipStartText by remember(info.id) { mutableStateOf("00:00") }
+    var clipEndText by remember(info.id, clipDuration) {
+        mutableStateOf(formatClipTimestamp(clipDuration))
+    }
+
     val selectedFormat = formats.firstOrNull { it.formatId == selectedFormatId }
     val selectedLabel = selectedFormat?.label ?: "Best available quality"
+    val clipStart = parseClipTimestamp(clipStartText)
+    val clipEnd = parseClipTimestamp(clipEndText)
+    val clipRangeValid = clipStart != null &&
+        clipEnd != null &&
+        clipStart >= 0 &&
+        clipEnd > clipStart &&
+        clipEnd <= clipDuration.toInt()
+    val sliderStart = (clipStart?.toFloat() ?: 0f).coerceIn(0f, clipDuration)
+    val sliderEnd = (clipEnd?.toFloat() ?: clipDuration).coerceIn(0f, clipDuration)
+    val sliderRange = if (sliderEnd > sliderStart) sliderStart..sliderEnd else 0f..clipDuration
+    val canQueue = !clipEnabled || (clipRangeValid && ffmpegAvailable)
 
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -579,10 +603,75 @@ private fun MediaPreview(
                         }
                     }
                 }
-                Button(onClick = onDownload, shape = RoundedCornerShape(12.dp)) {
+                Button(
+                    onClick = {
+                        onDownload(
+                            if (clipEnabled) clipStart?.toDouble() else null,
+                            if (clipEnabled) clipEnd?.toDouble() else null,
+                        )
+                    },
+                    enabled = canQueue,
+                    shape = RoundedCornerShape(12.dp),
+                ) {
                     Text("Add to queue")
                 }
             }
+
+            if (kind == MediaKind.VIDEO) {
+                FilterChip(
+                    selected = clipEnabled,
+                    onClick = { clipEnabled = !clipEnabled },
+                    enabled = clipDuration >= 1f,
+                    label = { Text("Clip video") },
+                )
+                if (clipEnabled) {
+                    Text(
+                        "Choose the section to download. FFmpeg is required for accurate cuts.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    RangeSlider(
+                        value = sliderRange,
+                        onValueChange = { range ->
+                            clipStartText = formatClipTimestamp(range.start)
+                            clipEndText = formatClipTimestamp(range.endInclusive)
+                        },
+                        valueRange = 0f..clipDuration,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = clipStartText,
+                            onValueChange = { clipStartText = it.filter { char -> char.isDigit() || char == ':' }.take(8) },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            label = { Text("Start (mm:ss)") },
+                            isError = !clipRangeValid,
+                        )
+                        OutlinedTextField(
+                            value = clipEndText,
+                            onValueChange = { clipEndText = it.filter { char -> char.isDigit() || char == ':' }.take(8) },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            label = { Text("End (mm:ss)") },
+                            isError = !clipRangeValid,
+                        )
+                    }
+                    if (!ffmpegAvailable) {
+                        Text(
+                            "FFmpeg is not configured. Video clipping cannot be queued.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    } else if (!clipRangeValid) {
+                        Text(
+                            "Enter a valid range: start must be before end, within the video duration.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+
             if (kind == MediaKind.AUDIO && !ffmpegAvailable) {
                 Text(
                     "FFmpeg is not configured. Audio will be saved in its source format without MP3 conversion.",
@@ -599,6 +688,32 @@ private fun MediaPreview(
             }
         }
     }
+}
+
+private fun parseClipTimestamp(value: String): Int? {
+    val parts = value.trim().split(':')
+    if (parts.size !in 2..3 || parts.any { it.isBlank() || it.any { char -> !char.isDigit() } }) {
+        return null
+    }
+    val numbers = parts.map { it.toIntOrNull() ?: return null }
+    val seconds = numbers.last()
+    if (seconds !in 0..59) return null
+    return when (numbers.size) {
+        2 -> {
+            val minutes = numbers[0]
+            if (minutes < 0) null else minutes * 60 + seconds
+        }
+        3 -> {
+            val (hours, minutes, _) = numbers
+            if (hours < 0 || minutes !in 0..59) null else hours * 3600 + minutes * 60 + seconds
+        }
+        else -> null
+    }
+}
+
+private fun formatClipTimestamp(seconds: Float): String {
+    val total = seconds.toInt().coerceAtLeast(0)
+    return "%02d:%02d".format(java.util.Locale.ROOT, total / 60, total % 60)
 }
 
 private fun availableFormats(

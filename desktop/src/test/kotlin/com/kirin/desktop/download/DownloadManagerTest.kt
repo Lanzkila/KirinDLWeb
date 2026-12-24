@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -89,6 +90,49 @@ class DownloadManagerTest {
             assertEquals(setOf("queued", "downloading", "paused", "failed", "canceled"), remainingIds)
             assertTrue(manager.items.value.none { it.status == DownloadStatus.COMPLETED })
             assertEquals(remainingIds, DesktopStore(directory).loadHistory().map { it.id }.toSet())
+        } finally {
+            manager.close()
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun enqueueRejectsInvalidClipMetadataWithoutCreatingAQueueRecord() {
+        val directory = Files.createTempDirectory("kirindl-invalid-clip")
+        val manager = DownloadManager(
+            store = DesktopStore(directory),
+            engine = FakeDesktopEngine(),
+        )
+        try {
+            assertFailsWith<IllegalArgumentException> {
+                manager.enqueue(
+                    url = "https://example.com/video",
+                    info = MediaMetadata(
+                        title = "Invalid clip",
+                        originalUrl = "https://example.com/video",
+                        durationSeconds = 60.0,
+                    ),
+                    kind = MediaKind.VIDEO,
+                    formatId = null,
+                    sectionStartSeconds = 40.0,
+                    sectionEndSeconds = 30.0,
+                )
+            }
+            assertFailsWith<IllegalArgumentException> {
+                manager.enqueue(
+                    url = "https://example.com/video",
+                    info = MediaMetadata(
+                        title = "Out of range clip",
+                        originalUrl = "https://example.com/video",
+                        durationSeconds = 60.0,
+                    ),
+                    kind = MediaKind.VIDEO,
+                    formatId = null,
+                    sectionStartSeconds = 10.0,
+                    sectionEndSeconds = 70.0,
+                )
+            }
+            assertTrue(manager.items.value.isEmpty())
         } finally {
             manager.close()
             directory.toFile().deleteRecursively()

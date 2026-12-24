@@ -77,6 +77,8 @@ data class DownloadItem(
     val uploader: String? = null,
     val kind: MediaKind,
     val formatId: String? = null,
+    val sectionStartSeconds: Double? = null,
+    val sectionEndSeconds: Double? = null,
     val profileId: String? = null,
     val profilePreset: DownloadProfilePreset? = null,
     val status: DownloadStatus = DownloadStatus.QUEUED,

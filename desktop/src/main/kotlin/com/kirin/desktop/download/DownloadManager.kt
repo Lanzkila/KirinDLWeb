@@ -74,7 +74,28 @@ class DownloadManager(
         formatId: String?,
         profileId: String? = null,
         profilePresetOverride: DownloadProfilePreset? = null,
+        sectionStartSeconds: Double? = null,
+        sectionEndSeconds: Double? = null,
     ): String {
+        require((sectionStartSeconds == null) == (sectionEndSeconds == null)) {
+            "Both clip start and end times must be provided."
+        }
+        if (sectionStartSeconds != null && sectionEndSeconds != null) {
+            require(kind == MediaKind.VIDEO) { "Only video downloads can be clipped." }
+            require(
+                sectionStartSeconds.isFinite() &&
+                    sectionEndSeconds.isFinite() &&
+                    sectionStartSeconds >= 0.0 &&
+                    sectionEndSeconds > sectionStartSeconds,
+            ) {
+                "Clip end time must be greater than a valid clip start time."
+            }
+            info.durationSeconds?.takeIf { it.isFinite() && it > 0.0 }?.let { duration ->
+                require(sectionEndSeconds <= duration) {
+                    "Clip end time cannot exceed the video duration."
+                }
+            }
+        }
         val settings = store.loadSettings()
         val selectedProfile = profilePresetOverride?.takeIf {
             it.kind == kind && it.id == profileId
@@ -90,6 +111,8 @@ class DownloadManager(
             uploader = info.uploader,
             kind = kind,
             formatId = formatId,
+            sectionStartSeconds = sectionStartSeconds,
+            sectionEndSeconds = sectionEndSeconds,
             profileId = selectedProfile.id,
             profilePreset = selectedProfile,
         )
@@ -184,7 +207,16 @@ class DownloadManager(
         val old = mutableItems.value.firstOrNull { it.id == id } ?: return null
         if (old.status != DownloadStatus.FAILED && old.status != DownloadStatus.CANCELED) return null
         val info = MediaMetadata(title = old.title, uploader = old.uploader, originalUrl = old.url)
-        return enqueue(old.url, info, old.kind, old.formatId, old.profileId, old.profilePreset)
+        return enqueue(
+            url = old.url,
+            info = info,
+            kind = old.kind,
+            formatId = old.formatId,
+            profileId = old.profileId,
+            profilePresetOverride = old.profilePreset,
+            sectionStartSeconds = old.sectionStartSeconds,
+            sectionEndSeconds = old.sectionEndSeconds,
+        )
     }
 
     fun remove(id: String) {

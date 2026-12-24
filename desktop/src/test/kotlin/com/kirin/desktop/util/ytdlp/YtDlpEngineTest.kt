@@ -77,6 +77,62 @@ class YtDlpEngineTest {
         assertFalse(args.any { it.contains("&&") })
     }
     @Test
+    fun videoClipArgumentsUseDownloadSectionsAndRequireFfmpeg() {
+        val item = DownloadItem(
+            id = "clipped-video",
+            url = "https://example.com/video",
+            title = "Clipped video",
+            kind = MediaKind.VIDEO,
+            sectionStartSeconds = 12.0,
+            sectionEndSeconds = 47.0,
+        )
+        assertFailsWith<IllegalStateException> {
+            engine().buildDownloadArguments(
+                executable = "yt-dlp.exe",
+                item = item,
+                settings = DesktopSettings(),
+                outputDirectory = "C:/Downloads",
+                ffmpegExecutable = null,
+            )
+        }
+
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(),
+            outputDirectory = "C:/Downloads",
+            ffmpegExecutable = "ffmpeg.exe",
+        )
+        assertEquals("*00:00:12-00:00:47", args[args.indexOf("--download-sections") + 1])
+        assertTrue(args.contains("--force-keyframes-at-cuts"))
+    }
+
+    @Test
+    fun clipArgumentsRejectIncompleteAndInvalidRanges() {
+        val base = DownloadItem(
+            id = "invalid-clip",
+            url = "https://example.com/video",
+            title = "Invalid clip",
+            kind = MediaKind.VIDEO,
+        )
+        listOf(
+            base.copy(sectionStartSeconds = 10.0),
+            base.copy(sectionStartSeconds = 30.0, sectionEndSeconds = 20.0),
+            base.copy(sectionStartSeconds = Double.NaN, sectionEndSeconds = 40.0),
+        ).forEach { item ->
+            assertFailsWith<IllegalArgumentException> {
+                engine().buildDownloadArguments(
+                    executable = "yt-dlp.exe",
+                    item = item,
+                    settings = DesktopSettings(),
+                    outputDirectory = "C:/Downloads",
+                    ffmpegExecutable = "ffmpeg.exe",
+                )
+            }
+        }
+    }
+
+    @Test
     fun customCommandArgumentsKeepConfigAndUrlsAsSeparateArguments() {
         val urls = listOf(
             "https://example.com/video%20one",
