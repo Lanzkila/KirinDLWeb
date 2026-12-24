@@ -156,6 +156,7 @@ fun ManualFormatSelectionScreen(
     val needsStreamMerge = kind == MediaKind.VIDEO && includeAudio && selectedVideoOnly != null
     val canQueue = hasFormatSelection &&
         (!needsStreamMerge || ffmpegAvailable) &&
+        (!splitByChapter || ffmpegAvailable) &&
         (!clipEnabled || (clipValid && ffmpegAvailable))
 
     val selector = when (kind) {
@@ -451,6 +452,7 @@ fun ManualFormatSelectionScreen(
                         )
                         FilterChip(
                             selected = splitByChapter,
+                            enabled = ffmpegAvailable,
                             onClick = { splitByChapter = !splitByChapter },
                             label = { Text("Split by chapter") },
                         )
@@ -458,17 +460,19 @@ fun ManualFormatSelectionScreen(
                 }
             }
 
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                OutlinedTextField(
-                    value = customTitle,
-                    onValueChange = { value ->
-                        customTitle = value.filterNot { it.isISOControl() }.take(180)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("Output title (optional)") },
-                    supportingText = { Text("Leave empty to keep the original media title.") },
-                )
+            if (kind == MediaKind.VIDEO) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    OutlinedTextField(
+                        value = customTitle,
+                        onValueChange = { value ->
+                            customTitle = value.filterNot { it.isISOControl() }.take(180)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Output title (optional)") },
+                        supportingText = { Text("Leave empty to use the configured output title.") },
+                    )
+                }
             }
 
             if (kind == MediaKind.VIDEO && duration >= 1f) {
@@ -512,7 +516,8 @@ fun ManualFormatSelectionScreen(
                             when {
                                 kind == MediaKind.AUDIO && selectedAudioTracks.isNotEmpty() -> "Audio: ${selectedAudioTracks.size} track selected"
                                 selectedCombined != null -> "Video: ${selectedCombined.label}"
-                                selectedVideoOnly != null -> "Video: ${selectedVideoOnly.label} + audio merge"
+                                selectedVideoOnly != null && includeAudio -> "Video: ${selectedVideoOnly.label} + audio merge"
+                                selectedVideoOnly != null -> "Video only: ${selectedVideoOnly.label}"
                                 else -> "Choose a format"
                             },
                             style = MaterialTheme.typography.titleSmall,
@@ -540,7 +545,8 @@ fun ManualFormatSelectionScreen(
                             automaticSubtitlesOverride = if (selectionOverrideEnabled) selectedAutomaticLanguages.isNotEmpty() else null,
                             includeAudioOverride = if (kind == MediaKind.VIDEO) includeAudio else null,
                             splitByChapterOverride = if (kind == MediaKind.VIDEO && info.chapters.isNotEmpty()) splitByChapter else null,
-                            customVideoTitleOverride = customTitle.trim(),
+                            customVideoTitleOverride = customTitle.trim()
+                                .takeIf { kind == MediaKind.VIDEO && it.isNotBlank() },
                         ),
                     )
                 },

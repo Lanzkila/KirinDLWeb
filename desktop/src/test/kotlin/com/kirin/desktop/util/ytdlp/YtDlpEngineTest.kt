@@ -228,6 +228,37 @@ class YtDlpEngineTest {
     }
 
     @Test
+    fun videoOnlyWithoutMergeCanRunWithoutFfmpegAndBlankRenameUsesGlobalTitle() {
+        val item = DownloadItem(
+            id = "video-only-no-audio",
+            url = "https://example.com/video",
+            title = "Original title",
+            kind = MediaKind.VIDEO,
+            formatId = "137",
+            includeAudioOverride = false,
+            splitByChapterOverride = false,
+            customVideoTitleOverride = null,
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(
+                mergeAudioStreams = true,
+                splitByChapter = false,
+                customVideoTitle = "Global title",
+            ),
+            outputDirectory = "C:/Downloads",
+            ffmpegExecutable = null,
+        )
+        assertEquals("137", args[args.indexOf("--format") + 1])
+        assertFalse(args.contains("--audio-multistreams"))
+        val titleIndex = args.indexOf("--replace-in-metadata")
+        assertTrue(titleIndex >= 0)
+        assertEquals("Global title", args[titleIndex + 3])
+        assertFalse(args.contains("--ffmpeg-location"))
+    }
+
+    @Test
     fun customCommandArgumentsKeepConfigAndUrlsAsSeparateArguments() {
         val urls = listOf(
             "https://example.com/video%20one",
