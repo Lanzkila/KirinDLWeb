@@ -691,7 +691,7 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             splitByChapter ||
             settings.sponsorBlockEnabled ||
             settings.saveThumbnails ||
-            settings.mergeAudioStreams ||
+            (settings.mergeAudioStreams && includeAudio) ||
             settings.embedMetadataOverride == true ||
             settings.embedThumbnailOverride == true ||
             settings.embedChaptersOverride == true ||
