@@ -67,6 +67,8 @@ data class MediaMetadata(
     val likeCount: Long? = null,
     val uploadDate: String? = null,
     val durationString: String? = null,
+    val manualSubtitleLanguages: List<String> = emptyList(),
+    val automaticSubtitleLanguages: List<String> = emptyList(),
 )
 
 @Serializable
@@ -79,6 +81,9 @@ data class DownloadItem(
     val formatId: String? = null,
     val sectionStartSeconds: Double? = null,
     val sectionEndSeconds: Double? = null,
+    val subtitleLanguagesOverride: String? = null,
+    val manualSubtitlesOverride: Boolean? = null,
+    val automaticSubtitlesOverride: Boolean? = null,
     val profileId: String? = null,
     val profilePreset: DownloadProfilePreset? = null,
     val status: DownloadStatus = DownloadStatus.QUEUED,

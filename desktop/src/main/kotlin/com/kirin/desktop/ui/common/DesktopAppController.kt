@@ -149,6 +149,10 @@ class DesktopAppController {
     fun enqueueDownload(
         sectionStartSeconds: Double? = null,
         sectionEndSeconds: Double? = null,
+        formatSelectorOverride: String? = null,
+        subtitleLanguagesOverride: String? = null,
+        manualSubtitlesOverride: Boolean? = null,
+        automaticSubtitlesOverride: Boolean? = null,
     ) {
         if (!isMediaKindSelected) {
             errorMessage = "Choose Video or Audio before adding this download."
@@ -156,8 +160,9 @@ class DesktopAppController {
         }
         val info = previewInfo ?: return
         val selectedFormat = info.formats.firstOrNull { it.formatId == selectedFormatId }
-        val selector = when {
-            selectedFormat == null -> null
+        val selector = formatSelectorOverride?.takeIf(String::isNotBlank) ?: when {
+            selectedFormatId.isNullOrBlank() -> null
+            selectedFormat == null -> selectedFormatId
             selectedKind == MediaKind.VIDEO &&
                 selectedFormat.hasVideo &&
                 !selectedFormat.hasAudio &&
@@ -174,6 +179,9 @@ class DesktopAppController {
                 profileId = settings.selectedDownloadProfileId,
                 sectionStartSeconds = sectionStartSeconds,
                 sectionEndSeconds = sectionEndSeconds,
+                subtitleLanguagesOverride = subtitleLanguagesOverride,
+                manualSubtitlesOverride = manualSubtitlesOverride,
+                automaticSubtitlesOverride = automaticSubtitlesOverride,
             )
         }.onSuccess {
             previewInfo = null

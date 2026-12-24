@@ -25,6 +25,8 @@ class YtDlpEngineTest {
             "extractor_key":"Example",
             "webpage_url":"https://example.com/watch/1",
             "duration":125,
+            "subtitles":{"en":[{}],"ja":[{}]},
+            "automatic_captions":{"fr":[{}]},
             "formats":[
                 {
                     "format_id":"18","ext":"mp4","height":720,
@@ -41,6 +43,8 @@ class YtDlpEngineTest {
         assertEquals("720p", info.formats.first().resolutionLabel)
         assertTrue(info.formats.first().hasVideo)
         assertTrue(info.formats.first().hasAudio)
+        assertEquals(listOf("en", "ja"), info.manualSubtitleLanguages)
+        assertEquals(listOf("fr"), info.automaticSubtitleLanguages)
     }
 
     @Test
@@ -130,6 +134,64 @@ class YtDlpEngineTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun manualVideoAudioStreamPairRequiresFfmpegAndUsesExactSelector() {
+        val item = DownloadItem(
+            id = "manual-stream-merge",
+            url = "https://example.com/video",
+            title = "Manual stream merge",
+            kind = MediaKind.VIDEO,
+            formatId = "137+140",
+        )
+        assertFailsWith<IllegalStateException> {
+            engine().buildDownloadArguments(
+                executable = "yt-dlp.exe",
+                item = item,
+                settings = DesktopSettings(),
+                outputDirectory = "C:/Downloads",
+                ffmpegExecutable = null,
+            )
+        }
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(),
+            outputDirectory = "C:/Downloads",
+            ffmpegExecutable = "ffmpeg.exe",
+        )
+        assertEquals("137+140", args[args.indexOf("--format") + 1])
+        assertTrue(args.contains("--ffmpeg-location"))
+    }
+
+    @Test
+    fun taskSubtitleSelectionOverridesGlobalLanguageAndSourcePreferences() {
+        val item = DownloadItem(
+            id = "task-subtitle-override",
+            url = "https://www.youtube.com/watch?v=abcdefghijk",
+            title = "Subtitle override",
+            kind = MediaKind.VIDEO,
+            formatId = "18",
+            subtitleLanguagesOverride = "ja,fr",
+            manualSubtitlesOverride = true,
+            automaticSubtitlesOverride = false,
+        )
+        val args = engine().buildDownloadArguments(
+            executable = "yt-dlp.exe",
+            item = item,
+            settings = DesktopSettings(
+                downloadSubtitles = true,
+                manualSubtitles = false,
+                automaticSubtitles = true,
+                subtitleLanguages = "all",
+            ),
+            outputDirectory = "C:/Downloads",
+            ffmpegExecutable = null,
+        )
+        assertEquals("ja,fr", args[args.indexOf("--sub-langs") + 1])
+        assertTrue(args.contains("--write-subs"))
+        assertFalse(args.contains("--write-auto-subs"))
     }
 
     @Test

@@ -621,6 +621,16 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             likeCount = root.longValue("like_count"),
             uploadDate = root.stringValue("upload_date")?.takeIf(String::isNotBlank),
             durationString = root.stringValue("duration_string")?.takeIf(String::isNotBlank),
+            manualSubtitleLanguages = (root["subtitles"] as? JsonObject)
+                ?.keys
+                ?.filter(String::isNotBlank)
+                ?.sorted()
+                .orEmpty(),
+            automaticSubtitleLanguages = (root["automatic_captions"] as? JsonObject)
+                ?.keys
+                ?.filter(String::isNotBlank)
+                ?.sorted()
+                .orEmpty(),
         )
     }
 
@@ -656,10 +666,15 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             item.kind,
             settings.customDownloadProfiles,
         )
-        val hasSubtitles = settings.downloadSubtitles &&
-            (settings.manualSubtitles || settings.automaticSubtitles)
+        val manualSubtitles = item.manualSubtitlesOverride ?: settings.manualSubtitles
+        val automaticSubtitles = item.automaticSubtitlesOverride ?: settings.automaticSubtitles
+        val subtitleLanguages = item.subtitleLanguagesOverride
+            ?.takeIf(String::isNotBlank)
+            ?: settings.subtitleLanguages.trim()
+        val hasSubtitles = settings.downloadSubtitles && (manualSubtitles || automaticSubtitles)
         val subtitleFormat = settings.subtitleOutputFormat.trim().lowercase(Locale.ROOT)
         val embedSubtitles = hasSubtitles && settings.embedSubtitles && item.kind == MediaKind.VIDEO
+        val requiresStreamMerge = item.kind == MediaKind.VIDEO && item.formatId?.contains('+') == true
         val embedMetadata = settings.embedMetadataOverride ?: profile.embedMetadata
         val embedThumbnail = settings.embedThumbnailOverride ?: profile.embedThumbnail
         val embedChapters = settings.embedChaptersOverride ?: profile.embedChapters
@@ -674,7 +689,8 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
             settings.embedThumbnailOverride == true ||
             settings.embedChaptersOverride == true ||
             (hasSubtitles && subtitleFormat != "original") ||
-            hasVideoClip
+            hasVideoClip ||
+            requiresStreamMerge
 
         if (requiresFfmpeg && ffmpegExecutable.isNullOrBlank()) {
             throw IllegalStateException(
@@ -684,10 +700,10 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         require(!settings.embedSubtitles || settings.downloadSubtitles) {
             "Enable Download subtitles before embedding subtitle tracks."
         }
-        require(!settings.embedSubtitles || settings.manualSubtitles || settings.automaticSubtitles) {
+        require(!settings.embedSubtitles || manualSubtitles || automaticSubtitles) {
             "Enable manual or automatic subtitles before embedding them."
         }
-        require(!hasSubtitles || settings.subtitleLanguages.isNotBlank()) {
+        require(!hasSubtitles || subtitleLanguages.isNotBlank()) {
             "Enter a subtitle language or yt-dlp language pattern."
         }
         require(subtitleFormat in setOf("original", "srt", "vtt", "ass", "lrc")) {
@@ -781,16 +797,16 @@ class YtDlpEngine(private val store: DesktopStore) : DesktopMediaEngine {
         }
 
         if (hasSubtitles) {
-            if (settings.automaticSubtitles && !settings.autoTranslatedSubtitles &&
+            if (automaticSubtitles && !settings.autoTranslatedSubtitles &&
                 YouTubeRequestRecovery.isYouTubeUrl(item.url)
             ) {
                 args += listOf("--extractor-args", "youtube:skip=translated_subs")
             }
-            args += listOf("--sub-langs", settings.subtitleLanguages.trim())
-            if (settings.manualSubtitles && (!embedSubtitles || settings.keepSubtitleFiles)) {
+            args += listOf("--sub-langs", subtitleLanguages)
+            if (manualSubtitles && (!embedSubtitles || settings.keepSubtitleFiles)) {
                 args += "--write-subs"
             }
-            if (settings.automaticSubtitles) args += "--write-auto-subs"
+            if (automaticSubtitles) args += "--write-auto-subs"
             if (subtitleFormat != "original") args += listOf("--convert-subs", subtitleFormat)
             if (embedSubtitles) args += "--embed-subs"
         }

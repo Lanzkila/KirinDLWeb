@@ -76,6 +76,9 @@ class DownloadManager(
         profilePresetOverride: DownloadProfilePreset? = null,
         sectionStartSeconds: Double? = null,
         sectionEndSeconds: Double? = null,
+        subtitleLanguagesOverride: String? = null,
+        manualSubtitlesOverride: Boolean? = null,
+        automaticSubtitlesOverride: Boolean? = null,
     ): String {
         require((sectionStartSeconds == null) == (sectionEndSeconds == null)) {
             "Both clip start and end times must be provided."
@@ -96,6 +99,14 @@ class DownloadManager(
                 }
             }
         }
+        subtitleLanguagesOverride?.let { pattern ->
+            require(pattern.isNotBlank() && pattern.length <= 200) {
+                "Subtitle language selection must contain 1–200 characters."
+            }
+            require(pattern.none { it.isISOControl() }) {
+                "Subtitle language selection contains unsupported control characters."
+            }
+        }
         val settings = store.loadSettings()
         val selectedProfile = profilePresetOverride?.takeIf {
             it.kind == kind && it.id == profileId
@@ -113,6 +124,9 @@ class DownloadManager(
             formatId = formatId,
             sectionStartSeconds = sectionStartSeconds,
             sectionEndSeconds = sectionEndSeconds,
+            subtitleLanguagesOverride = subtitleLanguagesOverride,
+            manualSubtitlesOverride = manualSubtitlesOverride,
+            automaticSubtitlesOverride = automaticSubtitlesOverride,
             profileId = selectedProfile.id,
             profilePreset = selectedProfile,
         )
@@ -216,6 +230,9 @@ class DownloadManager(
             profilePresetOverride = old.profilePreset,
             sectionStartSeconds = old.sectionStartSeconds,
             sectionEndSeconds = old.sectionEndSeconds,
+            subtitleLanguagesOverride = old.subtitleLanguagesOverride,
+            manualSubtitlesOverride = old.manualSubtitlesOverride,
+            automaticSubtitlesOverride = old.automaticSubtitlesOverride,
         )
     }
 

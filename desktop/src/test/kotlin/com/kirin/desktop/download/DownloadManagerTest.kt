@@ -285,6 +285,9 @@ class DownloadManagerTest {
                 info = MediaMetadata(title = "Profile retry", originalUrl = "https://example.com/audio"),
                 kind = MediaKind.AUDIO,
                 formatId = null,
+                subtitleLanguagesOverride = "ja,fr",
+                manualSubtitlesOverride = true,
+                automaticSubtitlesOverride = false,
             )
             val failed = withTimeout(5000) {
                 manager.items.first { items ->
@@ -293,6 +296,9 @@ class DownloadManagerTest {
             }
             assertEquals(DownloadProfiles.CUSTOM_1, failed.profileId)
             assertEquals(originalSnapshot, failed.profilePreset)
+            assertEquals("ja,fr", failed.subtitleLanguagesOverride)
+            assertEquals(true, failed.manualSubtitlesOverride)
+            assertEquals(false, failed.automaticSubtitlesOverride)
 
             val replacementPreset = DownloadProfiles.resolve(DownloadProfiles.AUDIO_DATA_SAVER, MediaKind.AUDIO)
             val replacementProfiles = DownloadProfiles.saveToCustomSlot(
@@ -311,6 +317,9 @@ class DownloadManagerTest {
             }
             assertEquals(DownloadProfiles.CUSTOM_1, completed.profileId)
             assertEquals(originalSnapshot, completed.profilePreset)
+            assertEquals("ja,fr", completed.subtitleLanguagesOverride)
+            assertEquals(true, completed.manualSubtitlesOverride)
+            assertEquals(false, completed.automaticSubtitlesOverride)
         } finally {
             manager.close()
             directory.toFile().deleteRecursively()
