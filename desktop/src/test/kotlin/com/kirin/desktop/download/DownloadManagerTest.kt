@@ -288,9 +288,6 @@ class DownloadManagerTest {
                 subtitleLanguagesOverride = "ja,fr",
                 manualSubtitlesOverride = true,
                 automaticSubtitlesOverride = false,
-                includeAudioOverride = false,
-                splitByChapterOverride = true,
-                customVideoTitleOverride = "Kirin title",
             )
             val failed = withTimeout(5000) {
                 manager.items.first { items ->
@@ -302,9 +299,6 @@ class DownloadManagerTest {
             assertEquals("ja,fr", failed.subtitleLanguagesOverride)
             assertEquals(true, failed.manualSubtitlesOverride)
             assertEquals(false, failed.automaticSubtitlesOverride)
-            assertEquals(false, failed.includeAudioOverride)
-            assertEquals(true, failed.splitByChapterOverride)
-            assertEquals("Kirin title", failed.customVideoTitleOverride)
 
             val replacementPreset = DownloadProfiles.resolve(DownloadProfiles.AUDIO_DATA_SAVER, MediaKind.AUDIO)
             val replacementProfiles = DownloadProfiles.saveToCustomSlot(
@@ -326,9 +320,60 @@ class DownloadManagerTest {
             assertEquals("ja,fr", completed.subtitleLanguagesOverride)
             assertEquals(true, completed.manualSubtitlesOverride)
             assertEquals(false, completed.automaticSubtitlesOverride)
+        } finally {
+            manager.close()
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun perDownloadVideoOptionsRemainAttachedWhenTaskIsRetried() = runBlocking {
+        val directory = Files.createTempDirectory("kirindl-video-options-retry")
+        val calls = AtomicInteger()
+        val engine = object : DesktopMediaEngine {
+            override fun checkYtDlp() = EngineStatus(true, version = "test", message = "ready")
+            override fun checkFfmpeg() = EngineStatus(true, version = "test", message = "ready")
+            override suspend fun inspect(url: String) = MediaMetadata(title = "Video options", originalUrl = url)
+            override suspend fun download(
+                item: com.kirin.desktop.data.DownloadItem,
+                onProgress: (DownloadProgress) -> Unit,
+            ): EngineDownloadResult {
+                if (calls.incrementAndGet() == 1) throw IllegalStateException("expected first-attempt failure")
+                return EngineDownloadResult("C:/Downloads/video-options.mp4")
+            }
+        }
+        val manager = DownloadManager(store = DesktopStore(directory), engine = engine)
+
+        try {
+            val taskId = manager.enqueue(
+                url = "https://example.com/video",
+                info = MediaMetadata(title = "Video options", originalUrl = "https://example.com/video"),
+                kind = MediaKind.VIDEO,
+                formatId = "137",
+                includeAudioOverride = false,
+                splitByChapterOverride = true,
+                customVideoTitleOverride = "Kirin title",
+            )
+            val failed = withTimeout(5_000) {
+                manager.items.first { items ->
+                    items.any { it.id == taskId && it.status == DownloadStatus.FAILED }
+                }.first { it.id == taskId }
+            }
+            assertEquals(false, failed.includeAudioOverride)
+            assertEquals(true, failed.splitByChapterOverride)
+            assertEquals("Kirin title", failed.customVideoTitleOverride)
+
+            val retryId = manager.retry(taskId)
+            assertNotNull(retryId)
+            val completed = withTimeout(5_000) {
+                manager.items.first { items ->
+                    items.any { it.id == retryId && it.status == DownloadStatus.COMPLETED }
+                }.first { it.id == retryId }
+            }
             assertEquals(false, completed.includeAudioOverride)
             assertEquals(true, completed.splitByChapterOverride)
             assertEquals("Kirin title", completed.customVideoTitleOverride)
+            assertEquals(2, calls.get())
         } finally {
             manager.close()
             directory.toFile().deleteRecursively()
